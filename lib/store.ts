@@ -66,6 +66,9 @@ export function useGame(course: CourseIndex) {
   const resetPending = useRef(false);
   const avatarSent = useRef<string | null>(null);
   const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Bumped whenever this device takes a new copy from the server (a save's reply, a sign-in, a recovery). A pull
+  // that started before such a change must not overwrite it with its older copy.
+  const epoch = useRef(0);
 
   const store = useMemo(() => ({
     loadProfile(): Profile | null {
@@ -81,19 +84,27 @@ export function useGame(course: CourseIndex) {
         else { localStorage.removeItem(PKEY); localStorage.removeItem(KEY); localStorage.removeItem(BKEY); }
       } catch { /* storage unavailable */ }
     },
-    loadState(): GameState {
-      try { return hydrate(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch { return initialState(); }
+    // The device's progress, the copy it last agreed on with the server and a pending reset are saved together as
+    // one record, so they always match. (Saved separately, two open tabs could leave one tab's progress next to the
+    // other tab's agreed copy, and the next sync would then re-send or undo progress.)
+    load(): { state: GameState; base: GameState | null; reset: boolean } {
+      try {
+        const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+        if (v && v.v === 2) return { state: hydrate(v.state), base: v.base ? hydrate(v.base) : null, reset: v.reset === true };
+        const b = localStorage.getItem(BKEY); // older versions kept the agreed copy under its own key
+        return { state: hydrate(v), base: b ? hydrate(JSON.parse(b)) : null, reset: false };
+      } catch { return { state: initialState(), base: null, reset: false }; }
     },
-    saveState(s: GameState) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* noop */ } },
-    loadBase(): GameState | null {
-      try { const v = localStorage.getItem(BKEY); return v ? hydrate(JSON.parse(v)) : null; } catch { return null; }
-    },
-    saveBase(s: GameState | null) {
-      try { if (s) localStorage.setItem(BKEY, JSON.stringify(s)); else localStorage.removeItem(BKEY); } catch { /* noop */ }
+    save(state: GameState, base: GameState | null, reset: boolean) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify({ v: 2, state, base, reset }));
+        localStorage.removeItem(BKEY);
+      } catch { /* storage unavailable */ }
     },
   }), [KEY, PKEY, BKEY]);
 
-  const setBase = useCallback((s: GameState | null) => { baseRef.current = s; store.saveBase(s); }, [store]);
+  const persist = useCallback(() => store.save(stateRef.current, baseRef.current, resetPending.current), [store]);
+  const setBase = useCallback((s: GameState | null) => { baseRef.current = s; persist(); }, [persist]);
 
   const wipe = useCallback((why: AuthStatus) => {
     store.saveProfile(null);
@@ -121,6 +132,7 @@ export function useGame(course: CourseIndex) {
           store.saveProfile(np);
           profileRef.current = np;
           setProfileState(np);
+          epoch.current++;
           setBase(null); // no common copy yet: the next sync joins the (empty) server copy with this device's
           schedulePush.current(100);
           return true;
@@ -147,9 +159,11 @@ export function useGame(course: CourseIndex) {
   const pull = useCallback(async () => {
     const p = profileRef.current;
     if (!p || inflight.current) return;
+    const started = epoch.current;
     try {
       const r = await post<MeReply>('/api/me', { name: apiName(p), token: p.token });
       if (profileRef.current?.token !== p.token || apiName(profileRef.current) !== apiName(p) || inflight.current) return;
+      if (epoch.current !== started) return; // a save finished meanwhile: its reply is newer than this one
       if (r.status === 404) return void recover();
       if (!r.ok) return;
       adopt(r.data.state ? hydrate(r.data.state) : { ...initialState(), today: stateRef.current.today });
@@ -174,6 +188,7 @@ export function useGame(course: CourseIndex) {
       if (r.status === 404) return void recover();
       if (!r.ok || !r.data.state) return; // server error: retried on the next change or tick
       if (wasReset) resetPending.current = false;
+      epoch.current++;
       avatarSent.current = p.avatar;
       const merged = hydrate(r.data.state);
       const now = stateRef.current;
@@ -200,8 +215,10 @@ export function useGame(course: CourseIndex) {
       setReady(true);
       return;
     }
-    const local = rollDay(store.loadState());
-    baseRef.current = store.loadBase();
+    const saved = store.load();
+    const local = rollDay(saved.state);
+    baseRef.current = saved.base;
+    resetPending.current = saved.reset; // a "Reset progress" made offline is still sent
     stateRef.current = local;
     profileRef.current = p;
     setProfileState(p);
@@ -258,7 +275,7 @@ export function useGame(course: CourseIndex) {
   // every change is saved on the device at once and sent to the server shortly after (batched)
   useEffect(() => {
     if (!ready || !profile) return;
-    store.saveState(state);
+    store.save(state, baseRef.current, resetPending.current);
     if (!baseRef.current) return; // the first pull sets the base, then pushes
     if (resetPending.current || !isEmpty(diff(baseRef.current, state)) || avatarSent.current !== profile.avatar) schedulePush.current();
   }, [state, ready, profile, store]);
@@ -271,9 +288,10 @@ export function useGame(course: CourseIndex) {
       const p: Profile = { name: name.trim(), avatar, token: r.data.token };
       const fresh = initialState();
       store.saveProfile(p);
+      epoch.current++;
+      stateRef.current = fresh;
       setBase(fresh);
       avatarSent.current = avatar;
-      stateRef.current = fresh;
       setState(fresh);
       setProfileState(p);
       setAuth('in');
@@ -292,10 +310,10 @@ export function useGame(course: CourseIndex) {
       if (r.data.key && r.data.key !== r.data.user.name.toLowerCase()) p.key = r.data.key;
       const st = rollDay(hydrate(r.data.state));
       store.saveProfile(p);
-      store.saveState(st);
+      epoch.current++;
+      stateRef.current = st;
       setBase(hydrate(r.data.state));
       avatarSent.current = p.avatar;
-      stateRef.current = st;
       setState(st);
       setProfileState(p);
       setAuth('in');

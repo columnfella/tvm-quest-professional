@@ -5,7 +5,7 @@ import { recordLesson, type Game } from '@/lib/store';
 import type { LessonResult } from './Lesson';
 import { Btn } from './ui';
 
-export default function Results({ g, lesson, r, nextId, onBack, onRetry, onNext }: { g: Game; lesson: Lesson; r: LessonResult; nextId: string | null; onBack: () => void; onRetry: () => void; onNext: (id: string) => void }) {
+export default function Results({ g, lesson, r, nextId, onBack, onRetry, onNext }: { g: Game; lesson: Lesson; r: LessonResult; nextId: string | null; onBack: () => void; onRetry: (() => void) | null; onNext: (id: string) => void }) {
   const course = useCourse();
   const tracked = !!course.lessonMap[lesson.id]; // quick practice / review aren't saved as lesson progress
   const applied = useRef(false);
@@ -26,7 +26,7 @@ export default function Results({ g, lesson, r, nextId, onBack, onRetry, onNext 
       <div className="card results-card">
         <small className="eyebrow">{chapter ? chapter.title : 'Practice'}</small>
         <h1>{lesson.title}</h1>
-        <p className="muted">{tracked ? 'Set complete.' : 'Practice session complete.'}</p>
+        <p className="muted">{tracked ? 'Set complete.' : !onRetry ? 'Review complete: every question you had missed is now answered correctly.' : 'Practice session complete.'}</p>
 
         <div className="score">
           <span className="score-value">{Math.round(acc * 100)}%</span>
@@ -42,7 +42,7 @@ export default function Results({ g, lesson, r, nextId, onBack, onRetry, onNext 
         </dl>
 
         <div className="btn-row">
-          <Btn variant="secondary" onClick={onRetry}>Try again</Btn>
+          {onRetry && <Btn variant="secondary" onClick={onRetry}>Try again</Btn>}
           {nextId ? <Btn variant="primary" onClick={() => onNext(nextId)}>Next set</Btn> : <Btn variant="primary" onClick={onBack}>Back to chapter</Btn>}
         </div>
         {nextId && <button className="link-btn" onClick={onBack}>Back to chapter</button>}

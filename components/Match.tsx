@@ -20,6 +20,9 @@ export default function Match({ lesson, onExit, onFinish }: { g: Game; lesson: L
   const [bad, setBad] = useState<number | null>(null);
   const [mistakes, setMistakes] = useState(0);
   const t0 = useRef(Date.now());
+  // the finish is delayed a moment so the last pair can be seen; leaving in that moment must not jump to results
+  const finishTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (finishTimer.current) clearTimeout(finishTimer.current); }, []);
 
   useEffect(() => {
     if (pickL === null || pickR === null) return;
@@ -30,7 +33,7 @@ export default function Match({ lesson, onExit, onFinish }: { g: Game; lesson: L
       setPickR(null);
       if (nd.size === pairs.length) {
         const ms = Date.now() - t0.current;
-        setTimeout(() => onFinish({ correctFirst: pairs.length - Math.min(mistakes, pairs.length), total: pairs.length, ms, mistakes, kind: 'match' }), 400);
+        finishTimer.current = setTimeout(() => onFinish({ correctFirst: pairs.length - Math.min(mistakes, pairs.length), total: pairs.length, ms, mistakes, kind: 'match' }), 400);
       }
     } else {
       setBad(pickR);

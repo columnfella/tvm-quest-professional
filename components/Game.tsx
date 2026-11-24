@@ -1,7 +1,7 @@
 'use client';
 import { AnimatePresence, LazyMotion, MotionConfig, domAnimation, m } from 'framer-motion';
 import dynamic from 'next/dynamic';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { learnLessons } from '@/lessons';
 import type { LearnLesson } from '@/lib/learn';
 import { CourseProvider, shuffle, useChapterQuestions, useCourseIndex, type Course, type Lesson as L } from '@/lib/course';
@@ -94,16 +94,52 @@ export default function Game({ course: raw }: { course: Course }) {
   // the calculator belongs to the screen it was opened on: leaving that screen (quitting or finishing a
   // lesson, going home…) closes it. Its numbers are kept for next time.
   useEffect(() => { closeCalc(); }, [screen, closeCalc]);
-  const go = (s: Screen) => { setScreen(s); window.scrollTo({ top: 0 }); };
+  // ---- browser Back/Forward ----
+  // Screens live in React state, not in the URL, so without this the browser's Back button left the site. Each level
+  // (home → chapter → lesson/results) gets a history entry; Back goes up one level (a lesson goes back to its
+  // chapter, so a finished set's results are never recorded twice).
+  const depthOf = (s: Screen) => (s.v === 'home' ? 0 : s.v === 'chapter' ? 1 : 2);
+  const chapterOf = (s: Screen) => (s.v === 'home' ? undefined : s.v === 'chapter' ? s.id : s.lesson.chapterId);
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  const skipPops = useRef(0);
+  useEffect(() => {
+    window.history.replaceState({ ...(window.history.state ?? {}), appDepth: 0 }, '');
+    const onPop = (e: PopStateEvent) => {
+      if (skipPops.current > 0) { skipPops.current--; return; } // our own history.go() from in-app navigation
+      const depth = typeof e.state?.appDepth === 'number' ? e.state.appDepth : 0;
+      const chapterId = chapterOf(screenRef.current) ?? e.state?.chapterId;
+      setScreen(depth >= 1 && chapterId ? { v: 'chapter', id: chapterId } : { v: 'home' });
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const go = (s: Screen) => {
+    const from = depthOf(screenRef.current), to = depthOf(s);
+    if (to > from) {
+      for (let d = from + 1; d <= to; d++) window.history.pushState({ appDepth: d, chapterId: chapterOf(s) }, '');
+    } else if (to < from) {
+      // keep the browser's history in step, but never step back past the app's own first entry
+      const steps = Math.min(from - to, typeof window.history.state?.appDepth === 'number' ? window.history.state.appDepth : 0);
+      if (steps > 0) { skipPops.current++; window.history.go(-steps); }
+    }
+    setScreen(s);
+    window.scrollTo({ top: 0 });
+  };
   const play = (lesson: L) => go({ v: 'play', lesson });
   const back = (lesson: L) => go({ v: 'chapter', id: lesson.chapterId });
 
+  /** Questions available for an ad-hoc lesson from one part of a chapter: all of them, or only the missed ones. */
+  const quickPool = (chapterId: string, mode: 'mix' | 'review', part: string) => {
+    const ch = course.chapterMap[chapterId];
+    if (!ch) return [];
+    const inPart = ch.questionKeys.filter((k) => !part || course.questions[k].part === part);
+    return mode === 'review' ? inPart.filter((k) => g.state.missed.includes(k)) : inPart;
+  };
   /** Ad-hoc lessons built from one part of a chapter: random mix or "review mistakes". */
   const quick = (chapterId: string, mode: 'mix' | 'review', part: string) => {
-    const ch = course.chapterMap[chapterId];
-    const inPart = ch.questionKeys.filter((k) => !part || course.questions[k].part === part);
-    const pool = mode === 'review' ? inPart.filter((k) => g.state.missed.includes(k)) : inPart;
-    const keys = shuffle(pool).slice(0, course.quickPracticeSize);
+    const keys = shuffle(quickPool(chapterId, mode, part)).slice(0, course.quickPracticeSize);
     if (!keys.length) return;
     const label = course.parts.length > 1 ? course.parts.find((p) => p.id === part)?.label : '';
     play({
@@ -114,6 +150,14 @@ export default function Game({ course: raw }: { course: Course }) {
       questionKeys: keys,
       difficulty: Object.keys(course.difficulties)[1] ?? Object.keys(course.difficulties)[0],
     });
+  };
+
+  /** "Try again" on the results screen. Null when there is nothing left to retry (a review whose mistakes are all fixed). */
+  const retryFor = (l: L): (() => void) | null => {
+    if (course.lessonMap[l.id]) return () => play(l);
+    const [kind, , part = ''] = l.id.split(':');
+    const mode = kind === 'review' ? 'review' : 'mix';
+    return quickPool(l.chapterId, mode, part).length ? () => quick(l.chapterId, mode, part) : null;
   };
 
   if (!g.ready || (g.auth === 'loading' && !g.profile)) {
@@ -182,7 +226,7 @@ export default function Game({ course: raw }: { course: Course }) {
                     r={screen.r}
                     nextId={course.nextLessonId(screen.lesson.id)}
                     onBack={() => back(screen.lesson)}
-                    onRetry={() => (course.lessonMap[screen.lesson.id] ? play(screen.lesson) : quick(screen.lesson.chapterId, screen.lesson.id.startsWith('review') ? 'review' : 'mix', screen.lesson.id.split(':')[2] ?? ''))}
+                    onRetry={retryFor(screen.lesson)}
                     onNext={(id) => play(course.lessonMap[id])}
                   />
                 </m.div>
