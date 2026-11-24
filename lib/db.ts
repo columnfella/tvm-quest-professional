@@ -1,6 +1,6 @@
 // Tiny storage layer. The whole "database" is one hash per course:
 //
-//   key   <courseId>:users    e.g. fin3301:users   (courseId comes from content/course.json)
+//   key   pro:<courseId>:users    e.g. pro:fin3301:users   (courseId comes from content/course.json)
 //   field <lowercase username>
 //   value JSON UserRecord
 //
@@ -38,7 +38,8 @@ interface Store {
   cas(name: string, rev: number, rec: UserRecord): Promise<boolean>;
 }
 
-const COURSE = courseId();
+// "pro:" keeps this edition's data apart from the game version's, so both can share one Redis database.
+const COURSE = `pro:${courseId()}`;
 const key = () => `${COURSE}:users`;
 
 // ---------- Upstash Redis (REST) ----------

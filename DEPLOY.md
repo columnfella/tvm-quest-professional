@@ -18,6 +18,11 @@ The site now works, **but accounts and progress won't be saved on the server yet
 
 ## 2. Add the database (Upstash Redis)
 
+> **Already have the game version (`tvm-quest`) deployed?** You can reuse its database instead of making a new one:
+> open the **Storage** tab of your Vercel account (or of the `tvm-quest` project), click the existing Upstash Redis
+> database, choose **Connect Project**, pick `tvm-quest-professional`, then redeploy (step 5 below). This edition
+> stores everything under keys starting with `pro:`, so the two sites never touch each other's data.
+
 1. In your new project, open the **Storage** tab.
 2. Click **Create Database** (or **Browse Marketplace**) and pick **Upstash → Redis**.
 3. Choose a name (e.g. `finance-practice`), the region closest to your students (e.g. Frankfurt for Morocco), and the **Free** plan.

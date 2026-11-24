@@ -105,6 +105,35 @@ export function useGame(course: CourseIndex) {
 
   const schedulePush = useRef<(delay?: number) => void>(() => {});
 
+  // The server answered "no such account" (its storage was reset, or it isn't persistent). Signing out would throw
+  // this device's progress away, so instead re-create the account under the same name and upload the local copy.
+  // Only if someone else has taken the name meanwhile does the device fall back to the start screen.
+  const recovering = useRef<Promise<boolean> | null>(null);
+  const recover = useCallback((): Promise<boolean> => {
+    const p = profileRef.current;
+    if (!p) return Promise.resolve(false);
+    recovering.current ??= (async () => {
+      try {
+        const r = await post<{ token?: string; error?: string }>('/api/register', { name: p.name });
+        if (profileRef.current?.token !== p.token) return false; // signed in elsewhere meanwhile
+        if (r.ok && r.data.token) {
+          const np: Profile = { name: p.name, avatar: p.avatar, token: r.data.token };
+          store.saveProfile(np);
+          profileRef.current = np;
+          setProfileState(np);
+          setBase(null); // no common copy yet: the next sync joins the (empty) server copy with this device's
+          schedulePush.current(100);
+          return true;
+        }
+        if (r.status === 409) wipe('wiped');
+        return false;
+      } catch { return false; /* offline: retried on the next sync */ } finally {
+        recovering.current = null;
+      }
+    })();
+    return recovering.current;
+  }, [store, setBase, wipe]);
+
   /** Takes the server's copy, keeping whatever this device changed since the last agreement on top of it. */
   const adopt = useCallback((remote: GameState) => {
     const local = stateRef.current;
@@ -121,11 +150,11 @@ export function useGame(course: CourseIndex) {
     try {
       const r = await post<MeReply>('/api/me', { name: apiName(p), token: p.token });
       if (profileRef.current?.token !== p.token || apiName(profileRef.current) !== apiName(p) || inflight.current) return;
-      if (r.status === 404) return wipe('wiped');
+      if (r.status === 404) return void recover();
       if (!r.ok) return;
       adopt(r.data.state ? hydrate(r.data.state) : { ...initialState(), today: stateRef.current.today });
     } catch { /* offline */ }
-  }, [adopt, wipe]);
+  }, [adopt, recover]);
 
   /** Sends what changed since the last agreement and adopts the merged reply. One request at a time. */
   const push = useCallback(async () => {
@@ -142,7 +171,7 @@ export function useGame(course: CourseIndex) {
     try {
       const r = await post<{ state?: unknown }>('/api/sync', { name: apiName(p), token: p.token, avatar: p.avatar, delta });
       if (profileRef.current?.token !== p.token || apiName(profileRef.current) !== apiName(p)) return;
-      if (r.status === 404) return wipe('wiped');
+      if (r.status === 404) return void recover();
       if (!r.ok || !r.data.state) return; // server error: retried on the next change or tick
       if (wasReset) resetPending.current = false;
       avatarSent.current = p.avatar;
@@ -156,7 +185,7 @@ export function useGame(course: CourseIndex) {
       inflight.current = false;
       if (dirty.current) schedulePush.current(400);
     }
-  }, [pull, setBase, wipe]);
+  }, [pull, setBase, recover]);
 
   schedulePush.current = (delay = 1200) => {
     if (syncTimer.current) clearTimeout(syncTimer.current);
@@ -181,7 +210,7 @@ export function useGame(course: CourseIndex) {
     // confirm the account still exists on the server and merge in progress from the player's other devices
     post<MeReply>('/api/me', { name: apiName(p), token: p.token })
       .then((r) => {
-        if (r.status === 404) return wipe('wiped');
+        if (r.status === 404) { setAuth('in'); return void recover(); }
         if (r.ok) {
           adopt(r.data.state ? hydrate(r.data.state) : { ...initialState(), today: local.today });
           // the shown name was changed on the server (moderation): show it, keep using the stored key
@@ -196,7 +225,7 @@ export function useGame(course: CourseIndex) {
         setAuth('in');
       })
       .catch(() => setAuth('in')); // offline: keep playing locally
-  }, [store, wipe, adopt]);
+  }, [store, wipe, adopt, recover]);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -281,13 +310,13 @@ export function useGame(course: CourseIndex) {
     if (!profile) return { error: 'Not signed in' };
     try {
       const r = await post<{ code?: string; expiresAt?: number; error?: string }>('/api/link', { name: apiName(profile), token: profile.token });
-      if (r.status === 404) { wipe('wiped'); return { error: 'This account no longer exists' }; }
+      if (r.status === 404) return { error: (await recover()) ? 'Reconnected to the server. Try again.' : 'Cannot reach your account on the server' };
       if (!r.ok || !r.data.code || !r.data.expiresAt) return { error: r.data.error ?? 'Something went wrong' };
       return { code: r.data.code, expiresAt: r.data.expiresAt };
     } catch {
       return { error: 'Cannot reach the server' };
     }
-  }, [profile, wipe]);
+  }, [profile, recover]);
 
   /** Renames the account; progress and token stay the same. */
   const rename = useCallback(async (newName: string): Promise<string | null> => {
@@ -295,7 +324,7 @@ export function useGame(course: CourseIndex) {
     if (syncTimer.current) clearTimeout(syncTimer.current); // a queued save would still use the old name
     try {
       const r = await post<{ user?: { name: string }; error?: string }>('/api/rename', { name: apiName(profile), token: profile.token, newName: newName.trim() });
-      if (r.status === 404) { wipe('wiped'); return 'This account no longer exists'; }
+      if (r.status === 404) return (await recover()) ? 'Reconnected to the server. Try again.' : 'Cannot reach your account on the server';
       if (!r.ok || !r.data.user) return r.data.error ?? 'Something went wrong';
       const np: Profile = { name: r.data.user.name, avatar: profile.avatar, token: profile.token };
       store.saveProfile(np);
@@ -307,7 +336,7 @@ export function useGame(course: CourseIndex) {
     } catch {
       return 'Cannot reach the server';
     }
-  }, [profile, store, wipe]);
+  }, [profile, store, recover]);
 
   /** Marks the site owner's notice as seen. */
   const ackNotice = useCallback(() => {
