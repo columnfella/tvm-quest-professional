@@ -94,7 +94,7 @@ export default function CalcDock({ open, onClose }: { open: boolean; onClose: ()
     const el = root.current;
     if (!el) return o;
     const w = el.offsetWidth, h = el.offsetHeight;
-    const baseLeft = window.innerWidth - 16 - w, baseTop = 72;
+    const baseLeft = window.innerWidth - 16 - w, baseTop = parseFloat(getComputedStyle(el).top) || 72;
     return {
       x: Math.min(0, Math.max(-baseLeft + 8, o.x)),
       y: Math.max(-baseTop + 8, Math.min(window.innerHeight - baseTop - Math.min(h, 120), o.y)),
