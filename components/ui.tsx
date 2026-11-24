@@ -20,6 +20,11 @@ export function Rich({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
+/** Like Rich, plus **bold** spans (used by the key-concepts cards). */
+export function RichText({ text }: { text: string }) {
+  return <>{text.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <b key={i}><Rich text={part} /></b> : <Rich key={i} text={part} />))}</>;
+}
+
 /** Question text: blank lines split paragraphs; ``` fences mark preformatted blocks (tables, cash flows). */
 export function QText({ text }: { text: string }) {
   const parts = text.split(/```\n?/);

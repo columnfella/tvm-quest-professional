@@ -117,7 +117,7 @@ export default function Lesson({ g, lesson, questions, onExit, onFinish, openCal
           <span className="pill" style={{ ['--c' as string]: diff.color }}>{diff.label}</span>
           <span className="pill ghost">{q.topic}</span>
           {q.source && <span className="pill ghost">{q.source}</span>}
-          {isRetry && <span className="pill ghost">Retry</span>}
+          {isRetry && <span className="pill ghost" title="You answered this one incorrectly earlier in the set">Retry · missed earlier</span>}
         </div>
 
         <div key={qid + pos}>

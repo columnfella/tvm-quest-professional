@@ -109,7 +109,7 @@ export default function Game({ course: raw }: { course: Course }) {
     play({
       id: `${mode}:${chapterId}:${part}:${Date.now()}`,
       chapterId,
-      title: `${mode === 'review' ? 'Review mistakes' : 'Quick practice'}${label ? ` · ${label}` : ''}`,
+      title: `${mode === 'review' ? 'Review mistakes' : 'Quick practice'}${label ? ` · ${label} questions` : ''}`,
       kind: 'quiz',
       questionKeys: keys,
       difficulty: Object.keys(course.difficulties)[1] ?? Object.keys(course.difficulties)[0],

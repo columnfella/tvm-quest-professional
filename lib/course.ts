@@ -5,8 +5,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 export type Difficulty = { label: string; xp: number; color: string };
 export type Hint = { title: string; lines: string[]; topics: string[] };
+export type Concept = { title: string; points: string[] }; // key-concepts review cards
 export type Pair = { left: string; right: string };
-export type Part = { id: string; label: string; tagline: string; icon: string }; // e.g. Theory / Math
+export type Part = { id: string; label: string; tagline: string; icon: string }; // e.g. Conceptual / Practice
 // photo: show the image in a round frame; cutout: a transparent PNG/WebP of a person that rises from the corner; neither: emoji + drawn suit
 export type Coach = { name: string; image: string; lines: string[]; photo: boolean; cutout: boolean };
 
@@ -54,6 +55,7 @@ export type Chapter = {
   pairsTitle: string;
   pairsMono: boolean;
   hints: Hint[];
+  concepts: Concept[];
   sections: Section[];
   questionKeys: string[];
 };

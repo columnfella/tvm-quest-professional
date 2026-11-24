@@ -88,7 +88,7 @@ Progress is stored per lesson, so re-ordering questions can reset a few lessons'
 
 ### Parts and the cheat sheet
 
-- Each section belongs to one **part** (a tab such as Theory or Math). Set it with `"part"` in `sections`; a question can also carry `"part"`. Sections without one go to the first part. Match games use `"pairsPart"` (default: first part).
+- Each section belongs to one **part** (a tab such as Conceptual or Practice). Set it with `"part"` in `sections`; a question can also carry `"part"`. Sections without one go to the first part. Match games use `"pairsPart"` (default: first part).
 - Quick practice and Review mistakes work per part.
 - Every chapter gets a free **Cheat sheet** listing all its hints and match pairs.
 
@@ -97,6 +97,8 @@ Progress is stored per lesson, so re-ordering questions can reset a few lessons'
 - **Hints**: a question shows the first hint whose `topics` keyword appears in its topic or section.
   A hint with `"topics": ["*"]` is the chapter's fallback. Without any hint, the formula button is hidden.
   `^{…}` and `_{…}` render as superscript and subscript.
+- **Key concepts**: an optional `"concepts"` list in a chapter file, `[{ "title": "...", "points": ["...", "..."] }]`, shown under
+  **Key concepts** next to the formula sheet. Points can use `**bold**`, `^{…}` and `_{…}`.
 - **Term matching** exercises appear automatically when a chapter has 4+ `pairs` (a longer version appears at 7+).
   `pairsMono: true` shows the right side in a monospace font, which suits formulas.
 - **Icons**: any PNG in `public/assets/`. Missing files fall back to a default and show a warning.

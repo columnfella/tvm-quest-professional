@@ -4,7 +4,7 @@
 // See content/README.md for the file format.
 import fs from 'fs';
 import path from 'path';
-import type { Chapter, Coach, Course, Part, QuestionMeta, Difficulty, Hint, Lesson, Pair, Question, Section } from './course';
+import type { Chapter, Coach, Concept, Course, Part, QuestionMeta, Difficulty, Hint, Lesson, Pair, Question, Section } from './course';
 
 const ROOT = path.join(process.cwd(), 'content');
 const ASSETS = path.join(process.cwd(), 'public', 'assets');
@@ -48,6 +48,14 @@ function parseHint(v: unknown): Hint | null {
   if (!lines.length) return null;
   const topics = Array.isArray(v.topics) ? v.topics.map((t) => str(t)).filter(Boolean) : v.default ? ['*'] : [];
   return { title: str(v.title, 'Hint'), lines, topics };
+}
+
+/** A key-concepts card: { "title": "...", "points": ["...", ...] } (points may use **bold**, ^{sup}, _{sub}). */
+function parseConcept(v: unknown): Concept | null {
+  if (!isObj(v)) return null;
+  const points = Array.isArray(v.points) ? v.points.map((l) => str(l)).filter(Boolean) : [];
+  if (!points.length) return null;
+  return { title: str(v.title, 'Key concept'), points };
 }
 
 /** Answer may be a letter ("B"), a 0-based index (1), or the exact text of the right choice. */
@@ -180,6 +188,7 @@ function readCourse(): FullCourse {
     const number = typeof ch.number === 'number' ? ch.number : null;
     const chSize = Math.round(num(ch.lessonSize, lessonSize));
     const hints = (Array.isArray(ch.hints) ? ch.hints : []).map(parseHint).filter((h): h is Hint => !!h);
+    const concepts = (Array.isArray(ch.concepts) ? ch.concepts : []).map(parseConcept).filter((x): x is Concept => !!x);
     const pairs: Pair[] = (Array.isArray(ch.pairs) ? ch.pairs : [])
       .map((p) => (isObj(p) ? { left: str(p.left ?? p.name ?? p.term), right: str(p.right ?? p.formula ?? p.definition) } : Array.isArray(p) ? { left: str(p[0]), right: str(p[1]) } : null))
       .filter((p): p is Pair => !!p && !!p.left && !!p.right);
@@ -278,6 +287,7 @@ function readCourse(): FullCourse {
       pairsTitle,
       pairsMono: ch.pairsMono === true,
       hints,
+      concepts,
       sections,
       questionKeys: qs.map((q) => q.key),
     });

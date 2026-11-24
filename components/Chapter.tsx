@@ -1,12 +1,12 @@
 'use client';
-import { ArrowLeft, BookOpen, Check, ChevronRight, Clock, Shuffle, Undo2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, ChevronRight, Clock, Lightbulb, Shuffle, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { loadChapter, useCourse, type Chapter, type Lesson } from '@/lib/course';
 import type { LearnLesson } from '@/lib/learn';
 import type { Game } from '@/lib/store';
 import { learnLessons } from '@/lessons';
 import { chapterProgress } from './Home';
-import { Bar, Btn, Modal, Rich } from './ui';
+import { Bar, Btn, Modal, Rich, RichText } from './ui';
 
 /** "Best 80%" for a finished set, nothing otherwise. */
 const best = (acc: number | undefined) => (acc === undefined ? null : `Best ${Math.round(acc * 100)}%`);
@@ -93,6 +93,23 @@ function CheatSheet({ chapter, open, onClose }: { chapter: Chapter; open: boolea
   );
 }
 
+/** The chapter's key ideas in plain words: a review to read alongside the formula sheet. */
+function KeyConcepts({ chapter, open, onClose }: { chapter: Chapter; open: boolean; onClose: () => void }) {
+  return (
+    <Modal open={open} onClose={onClose} title="Key concepts" wide>
+      <p className="muted small" style={{ marginBottom: 12 }}>{chapter.title}: the main ideas to understand before practising.</p>
+      <div className="concept-list">
+        {chapter.concepts.map((c, i) => (
+          <section key={i} className="concept-card">
+            <h3>{c.title}</h3>
+            <ul>{c.points.map((p, j) => <li key={j}><RichText text={p} /></li>)}</ul>
+          </section>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+
 const LEARN = 'learn'; // tab id of the interactive lessons
 
 export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLearn }: { g: Game; chapter: Chapter; onBack: () => void; onPlay: (l: Lesson) => void; onQuick: (mode: 'mix' | 'review', part: string) => void; onLearn: (l: LearnLesson) => void }) {
@@ -107,6 +124,7 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
   const tabKey = `quest-tab-${chapter.id}`;
   const [part, setPart] = useState(parts[0]?.id ?? '');
   const [sheet, setSheet] = useState(false);
+  const [concepts, setConcepts] = useState(false);
   useEffect(() => {
     try {
       const saved = localStorage.getItem(tabKey);
@@ -141,6 +159,9 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
           </div>
           {(chapter.hints.length > 0 || chapter.pairs.length > 0) && (
             <Btn variant="secondary" onClick={() => setSheet(true)}><BookOpen size={16} /> Formula sheet</Btn>
+          )}
+          {chapter.concepts.length > 0 && (
+            <Btn variant="secondary" onClick={() => setConcepts(true)}><Lightbulb size={16} /> Key concepts</Btn>
           )}
         </div>
       </section>
@@ -185,6 +206,7 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
       ))}
 
       <CheatSheet chapter={chapter} open={sheet} onClose={() => setSheet(false)} />
+      <KeyConcepts chapter={chapter} open={concepts} onClose={() => setConcepts(false)} />
     </main>
   );
 }

@@ -56,7 +56,7 @@ Mistakes in the files are skipped and listed in **Settings → content warnings*
 - **Interactive lessons (Lessons tab):** Ch. 7 has 7 lessons (share value and holding period, zero growth and preferred stock, Gordon growth,
   CAPM and equilibrium, nonconstant growth, SGR and PVGO, FCF model). Each one goes concept → interactive model → formula → practice → summary.
   To add your own, see [`lessons/README.md`](lessons/README.md). The maths is checked with `npm run test:math`.
-- **Chapters:** pick any chapter, then the **Theory** or **Math** tab. Every set is open.
+- **Chapters:** pick any chapter, then the **Conceptual** or **Practice** tab. Every set is open.
 - **Formula sheet:** every chapter has a page with all of its formulas and key terms.
 - **Practice:** 10 random questions from the chapter. **Review incorrect:** only the questions you got wrong.
 - **Term matching:** generated from each chapter's term/formula pairs.
