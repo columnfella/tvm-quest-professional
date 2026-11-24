@@ -4,7 +4,6 @@ import { Check as CheckIcon, RotateCcw, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { filtered, onlyNumber } from '@/lib/input';
 import { numberMatches, parseNumber, type Check } from '@/lib/learn';
-import { sfx } from '@/lib/sound';
 import { Btn } from '../ui';
 import { Expand } from './kit';
 
@@ -44,7 +43,6 @@ function OneCheck({ check, result, onResult }: { check: Check; result: CheckResu
     const first = result.attempts === 0;
     onResult({ attempts: result.attempts + 1, solved: result.solved || ok, firstTry: first ? ok : result.firstTry });
     setFb({ ok, msg });
-    if (ok) sfx.correct(); else sfx.wrong();
     if (!ok && result.attempts >= 1) setReveal(true); // second miss: show the full working
   };
 
@@ -74,7 +72,7 @@ function OneCheck({ check, result, onResult }: { check: Check; result: CheckResu
           {check.choices.map((c, i) => {
             const state = fb ? (i === check.answer && fb.ok ? 'right' : i === pick && !fb.ok ? 'bad' : 'dim') : pick === i ? 'sel' : '';
             return (
-              <button key={i} className={`opt ${state}`} disabled={locked} onClick={() => { setPick(i); sfx.tap(); }}>
+              <button key={i} className={`opt ${state}`} disabled={locked} onClick={() => { setPick(i); }}>
                 <span className="opt-key">{String.fromCharCode(65 + i)}</span>
                 <span>{c}</span>
               </button>
@@ -105,7 +103,7 @@ function OneCheck({ check, result, onResult }: { check: Check; result: CheckResu
         )}
         {fb && !fb.ok && (
           <>
-            <Btn variant="gold" onClick={retry}><RotateCcw size={18} /> Try again</Btn>
+            <Btn variant="primary" onClick={retry}><RotateCcw size={18} /> Try again</Btn>
             {!reveal && <button className="link-btn dark" onClick={() => setReveal(true)}>Show the explanation</button>}
           </>
         )}
@@ -151,9 +149,9 @@ export default function Assessment({ checks, results, onResult }: { checks: Chec
       {res.solved && (
         <div className="assess-next">
           {nextOpen >= 0 ? (
-            <Btn variant="blue" onClick={() => setI(nextOpen)}>Next question</Btn>
+            <Btn variant="secondary" onClick={() => setI(nextOpen)}>Next question</Btn>
           ) : anyOpen >= 0 ? (
-            <Btn variant="blue" onClick={() => setI(anyOpen)}>Back to question {anyOpen + 1}</Btn>
+            <Btn variant="secondary" onClick={() => setI(anyOpen)}>Back to question {anyOpen + 1}</Btn>
           ) : (
             <p className="assess-done">All {checks.length} solved. Finish the lesson below.</p>
           )}

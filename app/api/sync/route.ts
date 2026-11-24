@@ -1,5 +1,4 @@
 import { body, json } from '@/lib/api';
-import { isAvatar } from '@/lib/avatars';
 import { db, update } from '@/lib/db';
 import { apply, cleanDelta, hydrate, merge } from '@/lib/state';
 import { nameKey } from '@/lib/username';
@@ -9,7 +8,7 @@ const MAX_XP_PER_SAVE = 1500;
 // same curve as levelInfo() in lib/store.ts: level n starts at 50·n·(n−1) XP
 const levelOf = (xp: number) => { let n = 1; while (50 * (n + 1) * n <= xp) n++; return n; };
 
-// POST { name, token, avatar?, delta } → applies the device's changes to the saved progress (see lib/state.ts)
+// POST { name, token, delta } → applies the device's changes to the saved progress (see lib/state.ts)
 // and returns the merged state. Older clients still send { state }: that is joined, never overwritten.
 export async function POST(req: Request) {
   const b = await body(req);
@@ -31,7 +30,6 @@ export async function POST(req: Request) {
       else if (next.xp > cur.xp + MAX_XP_PER_SAVE) next = { ...next, xp: cur.xp + MAX_XP_PER_SAVE };
       return {
         ...u,
-        avatar: isAvatar(b.avatar) ? b.avatar : u.avatar,
         xp: next.xp,
         level: levelOf(next.xp), // derived on the server, never trusted from the client
         streak: next.streak,

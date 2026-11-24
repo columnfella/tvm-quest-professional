@@ -1,6 +1,5 @@
 import { json } from '@/lib/api';
 import { db, dbKind } from '@/lib/db';
-import { seasonEnd, seasonId } from '@/lib/season';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,9 +11,7 @@ export async function GET() {
       ok: true,
       database: dbKind, // "redis" in production, "file" locally
       persistent: dbKind === 'redis' || !process.env.VERCEL,
-      season: seasonId(),
-      resetsAt: new Date(seasonEnd()).toISOString(),
-      players,
+      users: players,
     });
   } catch (e) {
     console.error(e);

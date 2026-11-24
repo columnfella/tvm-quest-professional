@@ -256,10 +256,10 @@ function readCourse(): FullCourse {
     const pairsTitle = str(ch.pairsTitle, 'Match');
     if (pairs.length >= 4) {
       const lessons: Lesson[] = [{ id: `${id}/match-1`, chapterId: id, title: pairsTitle, kind: 'match', questionKeys: [], difficulty: diffKeys[0], pairCount: Math.min(6, pairs.length) }];
-      if (pairs.length >= 7) lessons.push({ id: `${id}/match-2`, chapterId: id, title: `${pairsTitle}: Speed Run`, kind: 'match', questionKeys: [], difficulty: diffKeys[diffKeys.length - 1], pairCount: Math.min(8, pairs.length) });
-      sections.push({ id: 'match', name: 'Match Games', blurb: 'Pair each item with its match, fast. Under 30 seconds earns a speed bonus.', part: normPart(ch.pairsPart, where), lessons });
+      if (pairs.length >= 7) lessons.push({ id: `${id}/match-2`, chapterId: id, title: `${pairsTitle}: Extended`, kind: 'match', questionKeys: [], difficulty: diffKeys[diffKeys.length - 1], pairCount: Math.min(8, pairs.length) });
+      sections.push({ id: 'match', name: 'Term Matching', blurb: 'Pair each term with its definition or formula.', part: normPart(ch.pairsPart, where), lessons });
     } else if (pairs.length) {
-      issues.push(`${where}: "pairs" needs at least 4 entries for a match game`);
+      issues.push(`${where}: "pairs" needs at least 4 entries for term matching`);
     }
     if (!qs.length && !pairs.length) {
       issues.push(`${where}: no valid questions, chapter hidden`);
@@ -305,7 +305,7 @@ function readCourse(): FullCourse {
   };
 }
 
-/** Just the course id (used to namespace the leaderboard database). */
+/** Just the course id (used to namespace the database). */
 export function courseId(): string {
   try {
     const c = JSON.parse(fs.readFileSync(path.join(ROOT, 'course.json'), 'utf8'));

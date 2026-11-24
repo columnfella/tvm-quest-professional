@@ -19,17 +19,15 @@ broken bit and keeps working**. Every problem is listed in **Settings → conten
 
 | Field | Meaning | Default |
 | --- | --- | --- |
-| `id` | Short id; also namespaces the leaderboard database | `course` |
+| `id` | Short id; also namespaces the database | `course` |
 | `title`, `subtitle`, `tagline` | Shown on the sign-up screen, top bar and browser tab | — |
-| `mascot` | Image file from `public/assets/` | `pig_face_3d.png` |
 | `lessonSize` | Questions per lesson | `5` |
 | `quickPracticeSize` | Questions in "Quick practice" / "Review mistakes" | `10` |
 | `shuffleChoices` | Shuffle answer order each time a question is shown | `true` |
 | `calculator` | `true` shows the financial calculator (chapters opt in too) | `false` |
-| `difficulties` | Levels as `{ "key": { "label", "xp", "color" } }` | easy / medium / hard |
+| `difficulties` | Levels as `{ "key": { "label", "xp", "color" } }` (`xp` is ignored in this edition) | easy / medium / hard |
 | `parts` | Tabs inside every chapter, e.g. Theory / Math: `[{ "id", "label", "tagline", "icon" }]`. Each section picks one with `"part"` | one tab |
 | `credits` | Shown in Settings | — |
-| `coach` | Optional pop-up character: `{ "name", "image", "lines": [...] }`. Appears after every 3 correct answers in a row and on good results. Add `"photo": true` to show `image` as a round photo (any .png/.jpg/.webp in `public/assets/`) instead of the drawn suit, or `"cutout": true` for a transparent cut-out of a person (trimmed .webp/.png) that rises from the bottom corner. The current coach is `public/assets/leo_coach.webp`, built from the original `leo_coach.png` by `npm run coach:image` (trims the border and shrinks it to a small WebP; pass other file names to convert a different picture) | none |
 
 ## A chapter file
 
@@ -94,16 +92,16 @@ Progress is stored per lesson, so re-ordering questions can reset a few lessons'
 - Quick practice and Review mistakes work per part.
 - Every chapter gets a free **Cheat sheet** listing all its hints and match pairs.
 
-### Hints, match games, icons
+### Hints, term matching, icons
 
 - **Hints**: a question shows the first hint whose `topics` keyword appears in its topic or section.
-  A hint with `"topics": ["*"]` is the chapter's fallback. Without any hint, the Hint button is hidden.
+  A hint with `"topics": ["*"]` is the chapter's fallback. Without any hint, the formula button is hidden.
   `^{…}` and `_{…}` render as superscript and subscript.
-- **Match games** appear automatically when a chapter has 4+ `pairs` (a speed-run version unlocks at 7+).
+- **Term matching** exercises appear automatically when a chapter has 4+ `pairs` (a longer version appears at 7+).
   `pairsMono: true` shows the right side in a monospace font, which suits formulas.
 - **Icons**: any PNG in `public/assets/`. Missing files fall back to a default and show a warning.
 
 ## Switching to another course
 
-Replace `course.json` (with a new `id`) and the files in `chapters/`. The leaderboard, badges and progress are all
+Replace `course.json` (with a new `id`) and the files in `chapters/`. Accounts and progress are all
 generated from the content, so nothing else changes.

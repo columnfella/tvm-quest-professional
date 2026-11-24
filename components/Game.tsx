@@ -5,24 +5,22 @@ import { useCallback, useEffect, useState } from 'react';
 import { learnLessons } from '@/lessons';
 import type { LearnLesson } from '@/lib/learn';
 import { CourseProvider, shuffle, useChapterQuestions, useCourseIndex, type Course, type Lesson as L } from '@/lib/course';
-import { setSoundEnabled } from '@/lib/sound';
 import { useGame } from '@/lib/store';
 import ChapterView from './Chapter';
-import Home, { Ticker, TopBar } from './Home';
+import Home, { TopBar } from './Home';
 import Lesson, { type LessonResult } from './Lesson';
 import Match from './Match';
 import Onboarding from './Onboarding';
 import Results from './Results';
 import CalcDock from './Calc';
-import { BadgeToast, ProfilePanel, RenamePanel, SettingsPanel } from './Panels';
+import { ProfilePanel, RenamePanel, SettingsPanel } from './Panels';
 import { cleanCode, formatCode } from './Link';
-import { LeaderboardPanel } from './Season';
-import { Asset, Btn, Modal } from './ui';
+import { Btn, Modal, Spinner } from './ui';
 
 // interactive lessons (template + visuals) load only when one is opened, keeping the home page light
 const LearnScreen = dynamic(() => import('./learn/LessonShell'), {
   ssr: false,
-  loading: () => <div className="onboard"><span className="spinner" aria-label="Loading lesson" /></div>,
+  loading: () => <div className="onboard"><Spinner label="Loading lesson" /></div>,
 });
 
 /** Loads the chapter's full questions (usually already prefetched by the chapter screen), then shows the lesson. */
@@ -35,11 +33,11 @@ function LessonLoader(props: Omit<React.ComponentProps<typeof Lesson>, 'question
         {error ? (
           <>
             <p className="loading-text">Couldn&apos;t load the questions. Check your connection.</p>
-            <button className="btn3d btn-gold" onClick={retry}>Try again</button>
+            <Btn variant="primary" onClick={retry}>Try again</Btn>
             <button className="link-btn" onClick={props.onExit}>Back</button>
           </>
         ) : (
-          <span className="spinner" aria-label="Loading questions" />
+          <Spinner label="Loading questions" />
         )}
       </div>
     </div>
@@ -53,7 +51,7 @@ type Screen =
   | { v: 'learn'; lesson: LearnLesson }
   | { v: 'results'; lesson: L; r: LessonResult };
 
-export type PanelId = 'profile' | 'settings' | 'calc' | 'board' | 'rename';
+export type PanelId = 'profile' | 'settings' | 'calc' | 'rename';
 
 export default function Game({ course: raw }: { course: Course }) {
   const course = useCourseIndex(raw);
@@ -83,7 +81,6 @@ export default function Game({ course: raw }: { course: Course }) {
     if (err) setLinkErr(err); else { setLinkCode(null); setScreen({ v: 'home' }); }
   };
 
-  useEffect(() => setSoundEnabled(g.state.settings.sound), [g.state.settings.sound]);
   // a message from the site owner: show it as a browser alert once, then (if asked) offer a rename
   const { notice, ackNotice, mustRename } = g;
   useEffect(() => {
@@ -122,9 +119,7 @@ export default function Game({ course: raw }: { course: Course }) {
   if (!g.ready || (g.auth === 'loading' && !g.profile)) {
     return (
       <div className="onboard">
-        <div className="loop-wiggle">
-          <Asset name={course.mascot} size={96} alt="Loading" eager />
-        </div>
+        <Spinner />
       </div>
     );
   }
@@ -138,30 +133,27 @@ export default function Game({ course: raw }: { course: Course }) {
             wiped={g.auth === 'wiped'}
             initialCode={linkCode}
             // once signed in here, the scanned code is used up: don't offer it again as an account switch
-            register={async (n, av) => { const e = await g.register(n, av); if (!e) setLinkCode(null); return e; }}
+            register={async (n) => { const e = await g.register(n); if (!e) setLinkCode(null); return e; }}
             linkDevice={async (c) => { const e = await g.linkDevice(c); if (!e) setLinkCode(null); return e; }}
           />
         ) : (
           <div className="app">
             {(screen.v === 'home' || screen.v === 'chapter') && (
-              <div className="top-stack">
-                <TopBar g={g} openPanel={setPanel} onHome={() => go({ v: 'home' })} />
-                <Ticker g={g} />
-              </div>
+              <TopBar g={g} openPanel={setPanel} onHome={() => go({ v: 'home' })} />
             )}
             <AnimatePresence mode="wait">
               {screen.v === 'home' && (
-                <m.div key="home" initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.18 }}>
-                  <Home g={g} onOpen={(id) => go({ v: 'chapter', id })} openPanel={setPanel} />
+                <m.div key="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
+                  <Home g={g} onOpen={(id) => go({ v: 'chapter', id })} />
                 </m.div>
               )}
               {screen.v === 'chapter' && (
-                <m.div key={'c' + screen.id} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 40 }} transition={{ duration: 0.18 }}>
+                <m.div key={'c' + screen.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
                   <ChapterView g={g} chapter={course.chapterMap[screen.id]} onBack={() => go({ v: 'home' })} onPlay={play} onQuick={(m, part) => quick(screen.id, m, part)} onLearn={(lesson) => go({ v: 'learn', lesson })} />
                 </m.div>
               )}
               {screen.v === 'play' && (
-                <m.div key={'p' + screen.lesson.id} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 24 }}>
+                <m.div key={'p' + screen.lesson.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
                   {screen.lesson.kind === 'match' ? (
                     <Match g={g} lesson={screen.lesson} onExit={() => back(screen.lesson)} onFinish={(r) => go({ v: 'results', lesson: screen.lesson, r })} />
                   ) : (
@@ -170,7 +162,7 @@ export default function Game({ course: raw }: { course: Course }) {
                 </m.div>
               )}
               {screen.v === 'learn' && course.chapterMap[screen.lesson.chapterId] && (
-                <m.div key={'l' + screen.lesson.id} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 24 }}>
+                <m.div key={'l' + screen.lesson.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
                   <LearnScreen
                     g={g}
                     chapter={course.chapterMap[screen.lesson.chapterId]}
@@ -201,14 +193,12 @@ export default function Game({ course: raw }: { course: Course }) {
             <RenamePanel open={panel === 'rename'} onClose={() => setPanel(null)} g={g} required={g.mustRename} />
             <SettingsPanel open={panel === 'settings'} onClose={() => setPanel(null)} g={g} />
             {course.calculator && <CalcDock open={panel === 'calc'} onClose={closeCalc} />}
-            <LeaderboardPanel open={panel === 'board'} onClose={() => setPanel(null)} me={g.profile.name} />
-            <BadgeToast badge={g.newBadges[0] ?? null} onDone={g.dismissBadge} />
             <Modal open={!!linkCode} onClose={() => { setLinkCode(null); setLinkErr(null); }} title="Switch account?">
-              <div className="center-col">
-                <p>You scanned a link code ({linkCode ? formatCode(linkCode) : ''}). This device is signed in as <b>{g.profile.name}</b>. Switch it to the account that made the code?</p>
+              <div className="stack">
+                <p>You scanned a sign-in code ({linkCode ? formatCode(linkCode) : ''}). This device is signed in as <b>{g.profile.name}</b>. Switch it to the account that made the code?</p>
                 <p className="muted small">{g.profile.name}’s progress stays saved, but this device will only get back into it with a code from a device still signed in as {g.profile.name}.</p>
                 {linkErr && <p className="small bad-text">{linkErr}</p>}
-                <Btn variant="gold" block onClick={confirmSwitch} disabled={linking}>{linking ? 'Switching…' : 'Switch account'}</Btn>
+                <Btn variant="primary" block onClick={confirmSwitch} disabled={linking}>{linking ? 'Switching…' : 'Switch account'}</Btn>
                 <Btn variant="ghost" block onClick={() => { setLinkCode(null); setLinkErr(null); }}>Keep {g.profile.name}</Btn>
               </div>
             </Modal>

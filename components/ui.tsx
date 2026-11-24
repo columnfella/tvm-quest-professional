@@ -4,12 +4,6 @@ import { X } from 'lucide-react';
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
-/** Free 3D emoji asset (Microsoft Fluent Emoji, MIT) served from /public/assets. */
-export function Asset({ name, size = 32, alt = '', className = '', style, eager }: { name: string; size?: number; alt?: string; className?: string; style?: React.CSSProperties; eager?: boolean }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`/assets/${name}`} width={size} height={size} alt={alt} className={className} style={style} draggable={false} loading={eager ? 'eager' : 'lazy'} decoding="async" />;
-}
-
 /** Renders ^{sup} and _{sub} markup used in formulas. */
 export function Rich({ text }: { text: string }) {
   const parts: React.ReactNode[] = [];
@@ -40,9 +34,9 @@ export function QText({ text }: { text: string }) {
   );
 }
 
-type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { ref?: React.Ref<HTMLButtonElement>; variant?: 'primary' | 'secondary' | 'danger' | 'gold' | 'ghost' | 'theory' | 'blue'; block?: boolean };
+type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { ref?: React.Ref<HTMLButtonElement>; variant?: 'primary' | 'secondary' | 'danger' | 'ghost'; block?: boolean };
 export function Btn({ variant = 'primary', block, className = '', ...rest }: BtnProps) {
-  return <button {...rest} className={`btn3d btn-${variant} ${block ? 'block' : ''} ${className}`} />;
+  return <button {...rest} className={`btn btn-${variant} ${block ? 'block' : ''} ${className}`} />;
 }
 
 export function Modal({ open, onClose, children, title, wide }: { open: boolean; onClose: () => void; children: React.ReactNode; title?: string; wide?: boolean }) {
@@ -63,16 +57,16 @@ export function Modal({ open, onClose, children, title, wide }: { open: boolean;
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            initial={{ y: 40, scale: 0.96, opacity: 0 }}
-            animate={{ y: 0, scale: 1, opacity: 1 }}
-            exit={{ y: 30, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+            initial={{ y: 8, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 8, opacity: 0 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-head">
               {title && <h2>{title}</h2>}
               <button className="icon-btn" onClick={onClose} aria-label="Close">
-                <X size={22} />
+                <X size={18} />
               </button>
             </div>
             {children}
@@ -84,12 +78,18 @@ export function Modal({ open, onClose, children, title, wide }: { open: boolean;
   );
 }
 
-export function Bar({ value, color = 'var(--yellow)', height = 16 }: { value: number; color?: string; height?: number }) {
+export function Bar({ value, color = 'var(--accent)', height = 6 }: { value: number; color?: string; height?: number }) {
+  const pct = Math.max(0, Math.min(1, value)) * 100;
   return (
-    <div className="bar" style={{ height }}>
-      <m.div className="bar-fill" style={{ background: color }} initial={false} animate={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} transition={{ type: 'spring', stiffness: 120, damping: 20 }}>
-        <span className="bar-shine" />
-      </m.div>
+    <div className="bar" style={{ height }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
+      <div className="bar-fill" style={{ background: color, width: `${pct}%` }} />
     </div>
   );
+}
+
+/** Two-letter initials for the account chip. */
+export const initials = (name = '') => name.replace(/_/g, ' ').trim().split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+
+export function Spinner({ label = 'Loading' }: { label?: string }) {
+  return <span className="spinner" role="status" aria-label={label} />;
 }

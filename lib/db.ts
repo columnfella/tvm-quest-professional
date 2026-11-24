@@ -1,25 +1,24 @@
-// Tiny storage layer. The whole "database" is one hash per weekly season:
+// Tiny storage layer. The whole "database" is one hash per course:
 //
-//   key   <courseId>:<seasonId>    e.g. fin3301:2026-11-23   (courseId comes from content/course.json)
+//   key   <courseId>:users    e.g. fin3301:users   (courseId comes from content/course.json)
 //   field <lowercase username>
 //   value JSON UserRecord
 //
-// A new week means a new key, so everything starts empty. Old keys expire on their own (TTL).
+// Accounts and progress are kept until the user resets them; nothing expires.
 // Production: Upstash Redis over its REST API (set UPSTASH_REDIS_REST_URL/TOKEN or Vercel's KV_REST_API_URL/TOKEN).
-// Local dev with no env vars: a JSON file in .data/ that is wiped when the season changes.
+// Local dev with no env vars: a JSON file in .data/.
 import { promises as fs } from 'fs';
 import path from 'path';
 import { courseId } from './content';
-import { seasonEnd, seasonId } from './season';
 
 export type UserRecord = {
   name: string; // display name, original casing
   avatar: string;
-  token: string; // secret kept in the player's browser; required to save progress
+  token: string; // secret kept in the user's browser; required to save progress
   xp: number;
   level: number;
   streak: number;
-  state: unknown; // the player's game state blob
+  state: unknown; // the user's progress blob
   joinedAt: number;
   updatedAt: number;
   notice?: string; // one-time message from the site owner, shown as a browser alert, cleared once seen
@@ -40,7 +39,7 @@ interface Store {
 }
 
 const COURSE = courseId();
-const key = () => `${COURSE}:${seasonId()}`;
+const key = () => `${COURSE}:users`;
 
 // ---------- Upstash Redis (REST) ----------
 const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
@@ -74,11 +73,7 @@ const redisStore: Store = {
     return v ? (JSON.parse(v) as UserRecord) : null;
   },
   async create(name, rec) {
-    const k = key();
-    const ok = await redis<number>('HSETNX', k, name, JSON.stringify(rec));
-    // keep the data one extra day after the season ends, then Redis deletes it
-    await redis('EXPIREAT', k, Math.floor(seasonEnd() / 1000) + 86400);
-    return ok === 1;
+    return (await redis<number>('HSETNX', key(), name, JSON.stringify(rec))) === 1;
   },
   async put(name, rec) {
     await redis('HSET', key(), name, JSON.stringify(rec));
@@ -100,16 +95,16 @@ const redisStore: Store = {
 };
 
 // ---------- local JSON file (dev) ----------
-type FileDb = { season: string; users: Record<string, UserRecord> };
+type FileDb = { users: Record<string, UserRecord> };
 const FILE = path.join(process.cwd(), '.data', 'db.json');
 let memory: FileDb | null = null; // fallback when the disk is read-only
 
 async function readFile(): Promise<FileDb> {
-  let db: FileDb = memory ?? { season: seasonId(), users: {} };
+  let db: FileDb = memory ?? { users: {} };
   try {
     db = JSON.parse(await fs.readFile(FILE, 'utf8')) as FileDb;
   } catch { /* no file yet */ }
-  if (db.season !== seasonId()) db = { season: seasonId(), users: {} }; // weekly wipe
+  if (!db.users || typeof db.users !== 'object') db = { users: {} };
   return db;
 }
 

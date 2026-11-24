@@ -6,7 +6,6 @@ import { Check, ClipboardCopy, CornerDownLeft, Delete, Plus, Trash2, X } from 'l
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { evaluate, irr, npv, show, tidy, type CashFlow } from '@/lib/calc';
-import { sfx } from '@/lib/sound';
 import { filtered, onlyArithmetic, onlyDigits, onlyExpression } from '@/lib/input';
 import { solve, type TvmKey } from '@/lib/tvm';
 
@@ -67,7 +66,6 @@ export default function CalcDock({ open, onClose }: { open: boolean; onClose: ()
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.focus({ preventScroll: true });
     el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    sfx.tap();
     flash('Put in your answer box');
   };
   const copy = async () => {
@@ -156,14 +154,13 @@ function Basic({ onResult }: { onResult: (v: number, label: string) => void }) {
   };
   const equals = () => {
     const v = evaluate(expr, ans);
-    if (v === null) { setErr(!!expr.trim()); if (expr.trim()) sfx.wrong(); return; }
+    if (v === null) { setErr(!!expr.trim()); return; }
     const t = tidy(v);
     setHist((h) => [{ e: expr, v: t }, ...h].slice(0, 4));
     setAns(t);
     put(String(t), String(t).length);
     setErr(false);
     onResult(t, expr.length > 28 ? 'Result' : `${expr} =`);
-    sfx.tap();
   };
   const press = (k: string) => {
     if (k === 'AC') { setExpr(''); setErr(false); return; }
@@ -231,9 +228,8 @@ function Tvm({ onResult }: { onResult: (v: number, label: string) => void }) {
     const missing = TVM_KEYS.filter((x) => x.k !== k && x.k !== 'PMT' && input[x.k] === undefined).map((x) => x.label);
     if (missing.length) { setMsg(`Enter ${missing.join(', ')} first.`); return; }
     const r = solve(k, input);
-    if (r === null || !Number.isFinite(r)) { setMsg('No solution. Check your signs: money paid out and money received need opposite signs.'); sfx.wrong(); return; }
+    if (r === null || !Number.isFinite(r)) { setMsg('No solution. Check your signs: money paid out and money received need opposite signs.'); return; }
     const v = Math.round(r * 10000) / 10000;
-    sfx.tap();
     setVals((x) => ({ ...x, [k]: String(v) }));
     setLast(k);
     setMsg('');
@@ -299,7 +295,6 @@ function Flows({ onResult }: { onResult: (v: number, label: string) => void }) {
     const v = Math.round(npv(r, p.c0, p.flows) * 100) / 100;
     setOut((o) => ({ ...o, npv: v }));
     setMsg('');
-    sfx.tap();
     onResult(v, 'NPV =');
   };
   const doIrr = () => {
@@ -307,9 +302,8 @@ function Flows({ onResult }: { onResult: (v: number, label: string) => void }) {
     if (!p) return;
     const v = irr(p.c0, p.flows);
     setOut((o) => ({ ...o, irr: v === null ? null : Math.round(v * 10000) / 10000 }));
-    if (v === null) { setMsg('No IRR: the cash flows need at least one sign change (money out and money in).'); sfx.wrong(); return; }
+    if (v === null) { setMsg('No IRR: the cash flows need at least one sign change (money out and money in).'); return; }
     setMsg('');
-    sfx.tap();
     onResult(Math.round(v * 10000) / 10000, 'IRR % =');
   };
   const setRow = (i: number, patch: Partial<Row>) => { setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r))); setOut({}); };

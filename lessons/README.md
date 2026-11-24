@@ -4,7 +4,7 @@ Hand-written React lessons that sit next to a chapter's exercises. Each lesson g
 
 **Concept → Explore → Formula (+ optional derivation) → Practice → Complete**
 
-The template (`components/learn/LessonShell.tsx`) handles navigation, the stepper, the question engine, XP, progress and the completion screen. Each lesson file supplies its own content, including any custom visual it needs.
+The template (`components/learn/LessonShell.tsx`) handles navigation, the stepper, the question engine, progress and the completion screen. Each lesson file supplies its own content, including any custom visual it needs.
 
 ## Add a lesson
 
@@ -36,7 +36,7 @@ The template (`components/learn/LessonShell.tsx`) handles navigation, the steppe
    ],
    ```
 
-   The Learn tab, chapter progress and XP then pick it up automatically. **Never rename a published `slug`**: it is the key players' progress is saved under.
+   The Lessons tab and chapter progress then pick it up automatically. **Never rename a published `slug`**: it is the key users' progress is saved under.
 
 ## Assessment items (`checks`)
 
@@ -46,14 +46,13 @@ The template (`components/learn/LessonShell.tsx`) handles navigation, the steppe
 | `mcq` | the chosen option | `choices`, `answer` (index), `why` (feedback per wrong choice) |
 | `custom` | anything you build | `render({ submit, locked })`: call `submit(correct, feedback?)` |
 
-Every item has a `prompt`, an `explain` (shown after a correct answer or the second miss), and an optional step-by-step `solution`. Students can retry until they get it right; stars are based on first tries.
+Every item has a `prompt`, an `explain` (shown after a correct answer or the second miss), and an optional step-by-step `solution`. Students can retry until they get it right; the score counts first attempts.
 
 Percent answers are written in percent (`answer: 4.2` for 4.2%); typing the decimal (0.042) is accepted too. Inputs like `$1,234.50` and `−3.33` are parsed.
 
 ## Rules the template enforces
 
-- **XP:** the first completion pays 30 XP + 10 per star, plus 15 coins. Later completions pay only for new stars (10 XP each), so replaying can't farm XP.
-- **Progress:** saved in `GameState.lessons` as `learn:<chapterId>/<slug>`, so it syncs, counts toward chapter progress, and resets with the weekly season like everything else.
+- **Progress:** saved in `GameState.lessons` as `learn:<chapterId>/<slug>`, so it syncs across devices and counts toward chapter progress.
 
 ## Building blocks (`components/learn/kit.tsx`)
 

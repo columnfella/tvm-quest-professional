@@ -249,7 +249,7 @@ export function SplitBar({ segments, label }: { segments: SplitSegment[]; label:
     <div className="split">
       <div className="split-bar" ref={ref} role="img" aria-label={`${label}: ${segments.map((s) => s.label).join(', ')}`}>
         {parts.map((p, i) => (
-          <div key={i} style={{ width: `${p.share * 100}%`, background: p.color, color: p.ink ?? 'var(--k)', fontSize: p.size ?? undefined }}>
+          <div key={i} style={{ width: `${p.share * 100}%`, background: p.color, color: p.ink ?? '#111827', fontSize: p.size ?? undefined }}>
             {p.size !== null && p.label}
           </div>
         ))}

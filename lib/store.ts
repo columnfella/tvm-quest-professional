@@ -1,13 +1,20 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CourseIndex } from './course';
-import { seasonId } from './season';
 import { apply, dayKey, diff, hydrate, initialState, isEmpty, merge, type GameState } from './state';
-
-export const HINT_COST = 5;
 
 export type { GameState, LessonProgress, Settings } from './state';
 export { dayKey, initialState } from './state';
+
+/** Records a finished lesson: marks it done and keeps the best score. */
+export function recordLesson(s: GameState, id: string, acc: number): GameState {
+  const prev = s.lessons[id];
+  const stars = acc >= 0.9 ? 3 : acc >= 0.7 ? 2 : 1; // kept for compatibility with saved progress
+  return completeDay({
+    ...s,
+    lessons: { ...s.lessons, [id]: { done: true, stars: Math.max(prev?.stars ?? 0, stars), bestAcc: Math.max(prev?.bestAcc ?? 0, acc), plays: (prev?.plays ?? 0) + 1 } },
+  });
+}
 
 function rollDay(s: GameState): GameState {
   const t = dayKey();
@@ -22,43 +29,8 @@ export function completeDay(s: GameState): GameState {
   return { ...s, streak: s.lastDay === dayKey(y) ? s.streak + 1 : 1, lastDay: t };
 }
 
-// ---------- levels ----------
-export function levelInfo(xp: number) {
-  // level n starts at 50·n·(n−1) XP: 0, 100, 300, 600, 1000…
-  let n = 1;
-  while (50 * (n + 1) * n <= xp) n++;
-  const start = 50 * n * (n - 1);
-  const next = 50 * (n + 1) * n;
-  return { level: n, into: xp - start, span: next - start };
-}
-
-// ---------- achievements (generic + one per chapter, generated from the course) ----------
-export type Achievement = { id: string; name: string; desc: string; icon: string; test: (s: GameState) => boolean };
-
-export function buildAchievements(course: CourseIndex): Achievement[] {
-  const done = (s: GameState, ids: string[]) => ids.length > 0 && ids.every((id) => s.lessons[id]?.done);
-  return [
-    { id: 'first', name: 'First Clear', desc: 'Finish your first lesson', icon: 'coin_3d.png', test: (s) => Object.values(s.lessons).some((l) => l.done) },
-    { id: 'combo5', name: 'On Fire', desc: 'Hit a 5-answer combo', icon: 'fire_3d.png', test: (s) => s.stats.bestCombo >= 5 },
-    { id: 'combo10', name: 'Unstoppable', desc: 'Hit a 10-answer combo', icon: 'high_voltage_3d.png', test: (s) => s.stats.bestCombo >= 10 },
-    { id: 'perfect', name: 'Flawless', desc: 'Finish a lesson with no mistakes', icon: 'hundred_points_3d.png', test: (s) => s.stats.perfect >= 1 },
-    { id: 'speed', name: 'Speed Demon', desc: 'Clear a match game in under 30 s', icon: 'rocket_3d.png', test: (s) => s.stats.matchBest !== null && s.stats.matchBest < 30 },
-    { id: 'century', name: 'Century', desc: 'Answer 100 questions correctly', icon: 'sports_medal_3d.png', test: (s) => s.stats.correct >= 100 },
-    { id: 'xp1000', name: 'Four Figures', desc: 'Earn 1,000 XP', icon: 'money_bag_3d.png', test: (s) => s.xp >= 1000 },
-    { id: 'streak3', name: 'Habit Forming', desc: 'Keep a 3-day streak', icon: 'glowing_star_3d.png', test: (s) => s.streak >= 3 },
-    ...course.chapters.map((c) => ({
-      id: `ch:${c.id}`,
-      name: c.number !== null ? `Chapter ${c.number} Cleared` : `${c.title} Cleared`,
-      desc: `Finish every lesson in ${c.title}`,
-      icon: c.icon,
-      test: (s: GameState) => done(s, c.sections.flatMap((x) => x.lessons.map((l) => l.id))),
-    })),
-    { id: 'all', name: 'Grand Master', desc: 'Finish every lesson in the course', icon: 'crown_3d.png', test: (s) => done(s, course.allLessons.map((l) => l.id)) },
-  ];
-}
-
 // ---------- profile (server account) ----------
-export type Profile = { name: string; avatar: string; token: string; season: string; key?: string };
+export type Profile = { name: string; avatar: string; token: string; key?: string };
 /** Name the account is stored under on the server (differs from the shown name after a moderator rename). */
 const apiName = (p: Profile) => p.key ?? p.name;
 type MeReply = { state?: Partial<GameState>; user?: { name: string }; notice?: string | null; mustRename?: boolean };
@@ -68,7 +40,7 @@ async function post<T>(url: string, data: unknown): Promise<{ ok: boolean; statu
   return { ok: res.ok, status: res.status, data: (await res.json().catch(() => ({}))) as T };
 }
 
-/** 'loading' until we know whether the saved account still exists; 'wiped' = a new season started. */
+/** 'loading' until we know whether the saved account still exists; 'wiped' = the server no longer has it. */
 export type AuthStatus = 'loading' | 'guest' | 'wiped' | 'in';
 
 // ---------- hook ----------
@@ -76,11 +48,9 @@ export function useGame(course: CourseIndex) {
   const KEY = `quest-${course.id}-state`;
   const PKEY = `quest-${course.id}-profile`;
   const BKEY = `quest-${course.id}-base`; // last state agreed with the server (see lib/state.ts)
-  const achievements = useMemo(() => buildAchievements(course), [course]);
 
   const [state, setState] = useState<GameState>(initialState);
   const [ready, setReady] = useState(false);
-  const [newBadges, setNewBadges] = useState<Achievement[]>([]);
   const [profile, setProfileState] = useState<Profile | null>(null);
   const [auth, setAuth] = useState<AuthStatus>('loading');
   const [notice, setNotice] = useState<string | null>(null); // message from the site owner
@@ -101,7 +71,7 @@ export function useGame(course: CourseIndex) {
     loadProfile(): Profile | null {
       try {
         const p = JSON.parse(localStorage.getItem(PKEY) || 'null') as Profile | null;
-        return p && p.season === seasonId() ? p : null; // last week's account is gone
+        return p && typeof p.name === 'string' && typeof p.token === 'string' ? p : null;
       } catch { return null; }
     },
     hasProfile: () => { try { return !!localStorage.getItem(PKEY); } catch { return false; } },
@@ -231,10 +201,9 @@ export function useGame(course: CourseIndex) {
   useEffect(() => {
     const id = setInterval(() => {
       setState((s) => rollDay(s));
-      if (!store.loadProfile() && store.hasProfile()) wipe('wiped'); // season rolled over while open
     }, 30_000);
     return () => clearInterval(id);
-  }, [store, wipe]);
+  }, []);
 
   // Pick up progress from the player's other devices: every 15 s while visible, and right away when the tab
   // comes back into view, the window gets focus, or the connection returns (which also retries failed saves).
@@ -265,11 +234,12 @@ export function useGame(course: CourseIndex) {
     if (resetPending.current || !isEmpty(diff(baseRef.current, state)) || avatarSent.current !== profile.avatar) schedulePush.current();
   }, [state, ready, profile, store]);
 
-  const register = useCallback(async (name: string, avatar: string): Promise<string | null> => {
+  const register = useCallback(async (name: string): Promise<string | null> => {
+    const avatar = '';
     try {
-      const r = await post<{ token?: string; error?: string }>('/api/register', { name, avatar });
+      const r = await post<{ token?: string; error?: string }>('/api/register', { name });
       if (!r.ok || !r.data.token) return r.data.error ?? 'Something went wrong';
-      const p: Profile = { name: name.trim(), avatar, token: r.data.token, season: seasonId() };
+      const p: Profile = { name: name.trim(), avatar, token: r.data.token };
       const fresh = initialState();
       store.saveProfile(p);
       setBase(fresh);
@@ -289,7 +259,7 @@ export function useGame(course: CourseIndex) {
     try {
       const r = await post<{ token?: string; key?: string; user?: { name: string; avatar: string }; state?: Partial<GameState>; error?: string }>('/api/link/claim', { code });
       if (!r.ok || !r.data.token || !r.data.user) return r.data.error ?? 'Something went wrong';
-      const p: Profile = { name: r.data.user.name, avatar: r.data.user.avatar, token: r.data.token, season: seasonId() };
+      const p: Profile = { name: r.data.user.name, avatar: r.data.user.avatar, token: r.data.token };
       if (r.data.key && r.data.key !== r.data.user.name.toLowerCase()) p.key = r.data.key;
       const st = rollDay(hydrate(r.data.state));
       store.saveProfile(p);
@@ -311,7 +281,7 @@ export function useGame(course: CourseIndex) {
     if (!profile) return { error: 'Not signed in' };
     try {
       const r = await post<{ code?: string; expiresAt?: number; error?: string }>('/api/link', { name: apiName(profile), token: profile.token });
-      if (r.status === 404) { wipe('wiped'); return { error: 'This season ended' }; }
+      if (r.status === 404) { wipe('wiped'); return { error: 'This account no longer exists' }; }
       if (!r.ok || !r.data.code || !r.data.expiresAt) return { error: r.data.error ?? 'Something went wrong' };
       return { code: r.data.code, expiresAt: r.data.expiresAt };
     } catch {
@@ -319,15 +289,15 @@ export function useGame(course: CourseIndex) {
     }
   }, [profile, wipe]);
 
-  /** Renames the account; progress, token and rank stay the same. */
+  /** Renames the account; progress and token stay the same. */
   const rename = useCallback(async (newName: string): Promise<string | null> => {
     if (!profile) return 'Not signed in';
     if (syncTimer.current) clearTimeout(syncTimer.current); // a queued save would still use the old name
     try {
       const r = await post<{ user?: { name: string }; error?: string }>('/api/rename', { name: apiName(profile), token: profile.token, newName: newName.trim() });
-      if (r.status === 404) { wipe('wiped'); return 'This season ended'; }
+      if (r.status === 404) { wipe('wiped'); return 'This account no longer exists'; }
       if (!r.ok || !r.data.user) return r.data.error ?? 'Something went wrong';
-      const np: Profile = { name: r.data.user.name, avatar: profile.avatar, token: profile.token, season: profile.season };
+      const np: Profile = { name: r.data.user.name, avatar: profile.avatar, token: profile.token };
       store.saveProfile(np);
       profileRef.current = np;
       setProfileState(np);
@@ -345,30 +315,10 @@ export function useGame(course: CourseIndex) {
     if (profile) post('/api/notice', { name: apiName(profile), token: profile.token }).catch(() => { /* retried next load */ });
   }, [profile]);
 
-  const setAvatar = useCallback((avatar: string) => {
-    setProfileState((p) => {
-      if (!p) return p;
-      const np = { ...p, avatar };
-      store.saveProfile(np);
-      return np;
-    });
-    setState((s) => ({ ...s })); // trigger a sync
-  }, [store]);
-
-  const update = useCallback((fn: (s: GameState) => GameState) => {
-    setState((prev) => {
-      const next = fn(prev);
-      const got = achievements.filter((a) => !next.achievements.includes(a.id) && a.test(next));
-      if (!got.length) return next;
-      setTimeout(() => setNewBadges((b) => [...b, ...got]), 0);
-      return { ...next, achievements: [...next.achievements, ...got.map((a) => a.id)] };
-    });
-  }, [achievements]);
-
-  const dismissBadge = useCallback(() => setNewBadges((b) => b.slice(1)), []);
+  const update = useCallback((fn: (s: GameState) => GameState) => setState(fn), []);
   const reset = useCallback(() => { resetPending.current = true; setState((s) => ({ ...initialState(), settings: s.settings })); }, []);
 
-  return { state, ready, update, newBadges, dismissBadge, reset, profile, auth, register, linkDevice, createLink, rename, notice, mustRename, ackNotice, setAvatar, achievements };
+  return { state, ready, update, reset, profile, auth, register, linkDevice, createLink, rename, notice, mustRename, ackNotice };
 }
 
 export type Game = ReturnType<typeof useGame>;

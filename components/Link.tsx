@@ -3,7 +3,6 @@
 // the other device scans the QR (opens /?link=CODE) or types the code. Works in either direction.
 import { Copy, RefreshCw, Smartphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { sfx } from '@/lib/sound';
 import type { Game } from '@/lib/store';
 import { Btn } from './ui';
 
@@ -31,7 +30,7 @@ export function QrCode({ text, size = 200 }: { text: string; size?: number }) {
       {path ? (
         <svg viewBox={`-4 -4 ${path.n + 8} ${path.n + 8}`} width={size} height={size} role="img" aria-label="QR code to open this account on another device" shapeRendering="crispEdges">
           <rect x={-4} y={-4} width={path.n + 8} height={path.n + 8} fill="#fff" />
-          <path d={path.d} fill="#0b1220" />
+          <path d={path.d} fill="#111827" />
         </svg>
       ) : <span className="spinner" aria-label="Making QR code" />}
     </div>
@@ -63,7 +62,6 @@ export function LinkDevice({ g }: { g: Game }) {
     const r = await g.createLink();
     setBusy(false);
     if ('error' in r) { setErr(r.error); return; }
-    sfx.unlock();
     setLink(r);
   };
   const url = link && typeof window !== 'undefined' ? `${window.location.origin}/?link=${link.code}` : '';
@@ -73,11 +71,11 @@ export function LinkDevice({ g }: { g: Game }) {
 
   return (
     <div className="link-box">
-      <h3 className="badges-title"><Smartphone size={20} /> Play on another device</h3>
+      <h3 className="section-title"><Smartphone size={18} /> Use on another device</h3>
       {!link ? (
         <>
-          <p className="muted small">Continue on your phone, tablet or another computer with the same name and progress. You get a one-time code that works for 10 minutes.</p>
-          <Btn variant="blue" onClick={make} disabled={busy}>{busy ? 'Making a code…' : 'Show my link code'}</Btn>
+          <p className="muted small">Sign in on a phone, tablet or another computer with the same account and progress. You get a one-time code that works for 10 minutes.</p>
+          <Btn variant="secondary" onClick={make} disabled={busy}>{busy ? 'Making a code…' : 'Generate sign-in code'}</Btn>
         </>
       ) : (
         <div className="link-show">
@@ -85,7 +83,7 @@ export function LinkDevice({ g }: { g: Game }) {
             <QrCode text={url} size={176} />
           </div>
           <div className="link-info">
-            <p className="small"><b>Scan</b> with the other device’s camera, <b>or</b> open the site there, choose <i>“I have a code”</i> and type:</p>
+            <p className="small"><b>Scan</b> with the other device’s camera, <b>or</b> open the site there, choose <i>“Sign in with a code”</i> and enter:</p>
             <div className="link-code" aria-label={`Code ${link.code.split('').join(' ')}`}>{formatCode(link.code)}</div>
             <p className={`small ${expired ? 'bad-text' : 'muted'}`}>{expired ? 'This code expired.' : `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} · works once`}</p>
             <div className="link-actions">
@@ -96,7 +94,7 @@ export function LinkDevice({ g }: { g: Game }) {
         </div>
       )}
       {err && <p className="small bad-text">{err}</p>}
-      <p className="muted small">Anyone with the code can use your account, so only share it with yourself. Both devices stay signed in and share progress.</p>
+      <p className="muted small">Anyone with the code can access your account, so don’t share it. Both devices stay signed in and share progress.</p>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { nameKey } from '@/lib/username';
 
 export const dynamic = 'force-dynamic';
 
-// POST { name, token } → the player's saved progress, or 404 when the season was wiped.
+// POST { name, token } → the user's saved progress, or 404 when the account doesn't exist.
 export async function POST(req: Request) {
   const b = await body(req);
   if (typeof b.name !== 'string' || typeof b.token !== 'string') return json({ error: 'Bad request' }, 400);
