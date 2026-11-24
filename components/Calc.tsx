@@ -1,16 +1,20 @@
 'use client';
-// Built-in calculator dock: Basic (typed expressions), TVM (BA II Plus style) and Cash flows (NPV, IRR).
-// It is not a modal: it sits beside the question on wide screens and as a bottom sheet on phones, keeps its
-// state while closed, and can drop its last result straight into a lesson's answer box.
-import { Check, ClipboardCopy, CornerDownLeft, Delete, Plus, Trash2, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
+// Built-in calculator dock: a full BA II Plus (components/BA2.tsx), plus Basic (typed expressions),
+// a simplified TVM form and Cash flows (NPV, IRR).
+// It is not a modal: on wide screens it floats below the top bar without moving the page (drag it by its header
+// if it covers something), on phones it is a bottom sheet. It keeps its state while closed and can drop its last
+// result straight into a lesson's answer box.
+import { Check, ClipboardCopy, CornerDownLeft, Delete, GripVertical, Plus, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { evaluate, irr, npv, show, tidy, type CashFlow } from '@/lib/calc';
 import { filtered, onlyArithmetic, onlyDigits, onlyExpression } from '@/lib/input';
 import { solve, type TvmKey } from '@/lib/tvm';
+import BAIIPlus from './BA2';
 
-type Tab = 'basic' | 'tvm' | 'cf';
+type Tab = 'ba' | 'basic' | 'tvm' | 'cf';
 const TABS: { id: Tab; label: string }[] = [
+  { id: 'ba', label: 'BA II Plus' },
   { id: 'basic', label: 'Basic' },
   { id: 'tvm', label: 'TVM' },
   { id: 'cf', label: 'Cash flows' },
@@ -22,7 +26,7 @@ const read = (x: string) => (x.trim() === '' ? undefined : evaluate(x) ?? NaN);
 const ANSWER = '.num-in input:not(:disabled)';
 
 export default function CalcDock({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>('basic');
+  const [tab, setTab] = useState<Tab>('ba');
   const [result, setResult] = useState<Result | null>(null);
   const [toast, setToast] = useState('');
   const [hasField, setHasField] = useState(false);
@@ -36,7 +40,7 @@ export default function CalcDock({ open, onClose }: { open: boolean; onClose: ()
     e.stopPropagation();
   };
 
-  // on wide screens the page makes room for the dock; on phones the page gets extra space to scroll above the sheet
+  // on phones the page gets extra space to scroll above the sheet (wide screens: the dock floats, the page stays put)
   useEffect(() => {
     document.body.classList.toggle('calc-open', open);
     return () => document.body.classList.remove('calc-open');
@@ -73,19 +77,74 @@ export default function CalcDock({ open, onClose }: { open: boolean; onClose: ()
     try { await navigator.clipboard.writeText(plain(result.value)); flash('Copied'); } catch { flash('Copy failed'); }
   };
 
+  // ---- dragging (wide screens only): the offset from the default top-right spot, remembered between visits ----
+  const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [wide, setWide] = useState(false);
+  const drag = useRef<{ px: number; py: number; ox: number; oy: number } | null>(null);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1100px)');
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    try { const v = JSON.parse(localStorage.getItem('calc-dock-offset') || 'null'); if (v && Number.isFinite(v.x) && Number.isFinite(v.y)) setOffset(v); } catch { /* noop */ }
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+  /** Keeps the dock fully on screen. */
+  const clamp = (o: { x: number; y: number }) => {
+    const el = root.current;
+    if (!el) return o;
+    const w = el.offsetWidth, h = el.offsetHeight;
+    const baseLeft = window.innerWidth - 16 - w, baseTop = 72;
+    return {
+      x: Math.min(0, Math.max(-baseLeft + 8, o.x)),
+      y: Math.max(-baseTop + 8, Math.min(window.innerHeight - baseTop - Math.min(h, 120), o.y)),
+    };
+  };
+  useEffect(() => {
+    if (!wide || !open) return;
+    const fit = () => setOffset((o) => clamp(o));
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [wide, open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const startDrag = (e: RPointerEvent<HTMLDivElement>) => {
+    if (!wide || (e.target as HTMLElement).closest('button:not(.calc-grip)')) return;
+    drag.current = { px: e.clientX, py: e.clientY, ox: offset.x, oy: offset.y };
+    e.currentTarget.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  };
+  const moveDrag = (e: RPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    setOffset(clamp({ x: d.ox + e.clientX - d.px, y: d.oy + e.clientY - d.py }));
+  };
+  const endDrag = () => {
+    if (!drag.current) return;
+    drag.current = null;
+    try { localStorage.setItem('calc-dock-offset', JSON.stringify(offset)); } catch { /* noop */ }
+  };
+  const resetPos = () => { setOffset({ x: 0, y: 0 }); try { localStorage.removeItem('calc-dock-offset'); } catch { /* noop */ } };
+
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div ref={root} className={`calc-dock ${open ? 'open' : ''}`} role="dialog" aria-label="Calculator" aria-hidden={!open} inert={!open} onKeyDown={onKeyDown}>
-      <div className="calc-head">
+    <div ref={root} className={`calc-dock ${open ? 'open' : ''}`} role="dialog" aria-label="Calculator" aria-hidden={!open} inert={!open} onKeyDown={onKeyDown}
+      style={wide && (offset.x || offset.y) ? { translate: `${offset.x}px ${offset.y}px` } : undefined}>
+      <div className={`calc-head ${wide ? 'draggable' : ''}`} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}>
+        {wide && (
+          <button className="calc-grip" aria-label="Move the calculator (double-click to put it back)" title="Drag to move · double-click to reset" onDoubleClick={resetPos}>
+            <GripVertical size={16} />
+          </button>
+        )}
         <div className="calc-tabs" role="tablist">
           {TABS.map((t) => (
             <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
           ))}
         </div>
-        <button className="calc-x" onClick={onClose} aria-label="Close the calculator" title="Close (your numbers stay)"><X size={20} strokeWidth={3} /></button>
+        <button className="calc-x" onClick={onClose} aria-label="Close the calculator" title="Close (your numbers stay)"><X size={18} /></button>
       </div>
 
       <div className="calc-body">
+        <div hidden={tab !== 'ba'}><BAIIPlus onResult={publish} /></div>
         <div hidden={tab !== 'basic'}><Basic onResult={publish} /></div>
         <div hidden={tab !== 'tvm'}><Tvm onResult={publish} /></div>
         <div hidden={tab !== 'cf'}><Flows onResult={publish} /></div>

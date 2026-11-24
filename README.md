@@ -61,8 +61,9 @@ Mistakes in the files are skipped and listed in **Settings → content warnings*
 - **Practice:** 10 random questions from the chapter. **Review incorrect:** only the questions you got wrong.
 - **Term matching:** generated from each chapter's term/formula pairs.
 - **Learning aids:** explanations after each answer, formula hints, incorrect answers repeat at the end of the set, and a built-in
-  calculator (basic expressions, BA II Plus–style TVM, and a cash-flow worksheet for NPV/IRR) that docks beside the question and can
-  drop its result into a lesson's answer box.
+  calculator that floats beside the question (drag it by its header) and can drop its result into a lesson's answer box:
+  a full on-screen **BA II Plus** (same keys, 2ND functions and worksheets: TVM, AMORT, CF/NPV/IRR, BOND, DEPR, DATE, ICONV, STAT,
+  Δ%, BRKEVN, PROFIT, MEM, FORMAT), plus basic expressions, a quick TVM form and a cash-flow worksheet.
 
 ## Project map
 
@@ -78,6 +79,7 @@ Mistakes in the files are skipped and listed in **Settings → content warnings*
 | `app/api/` | Register, me, sync, rename, link routes |
 | `lib/tvm.ts` | TVM solver used by the calculator |
 | `lib/calc.ts`, `components/Calc.tsx` | Calculator dock: safe expression evaluator, NPV/IRR, and the Basic / TVM / Cash flows UI |
+| `lib/ba2.ts`, `components/BA2.tsx` | BA II Plus emulator: keystroke engine and keypad (checked by `scripts/check-ba2.ts`) |
 | `components/` | Chapter list, chapter view, question screen, term matching, results, panels |
 
 ## Credits
