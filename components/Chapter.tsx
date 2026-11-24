@@ -6,7 +6,7 @@ import type { LearnLesson } from '@/lib/learn';
 import type { Game } from '@/lib/store';
 import { learnLessons } from '@/lessons';
 import { chapterProgress } from './Home';
-import { Bar, Btn, Modal, Rich, RichText } from './ui';
+import { Bar, Btn, Modal, Rich, RichText, SheetLines } from './ui';
 
 /** "Best 80%" for a finished set, nothing otherwise. */
 const best = (acc: number | undefined) => (acc === undefined ? null : `Best ${Math.round(acc * 100)}%`);
@@ -71,10 +71,10 @@ function CheatSheet({ chapter, open, onClose }: { chapter: Chapter; open: boolea
       <p className="muted small" style={{ marginBottom: 12 }}>{chapter.title}: key formulas and definitions.</p>
       <div className="sheet-grid">
         {chapter.hints.map((h, i) => (
-          <div key={i} className="sheet-card">
-            <b>{h.title}</b>
-            {h.lines.map((l, j) => <div key={j} className="formula"><Rich text={l} /></div>)}
-          </div>
+          <section key={i} className="sheet-card">
+            <h3>{h.title}</h3>
+            <SheetLines lines={h.lines} />
+          </section>
         ))}
       </div>
       {chapter.pairs.length > 0 && (
@@ -83,7 +83,7 @@ function CheatSheet({ chapter, open, onClose }: { chapter: Chapter; open: boolea
           <table className="sheet-table">
             <tbody>
               {chapter.pairs.map((p, i) => (
-                <tr key={i}><th>{p.left}</th><td className={chapter.pairsMono ? 'formula' : ''}><Rich text={p.right} /></td></tr>
+                <tr key={i}><th>{p.left}</th><td><Rich text={p.right} /></td></tr>
               ))}
             </tbody>
           </table>
@@ -101,7 +101,7 @@ function KeyConcepts({ chapter, open, onClose }: { chapter: Chapter; open: boole
       <div className="concept-list">
         {chapter.concepts.map((c, i) => (
           <section key={i} className="concept-card">
-            <h3>{c.title}</h3>
+            <h3><span className="concept-n">{i + 1}</span>{c.title}</h3>
             <ul>{c.points.map((p, j) => <li key={j}><RichText text={p} /></li>)}</ul>
           </section>
         ))}

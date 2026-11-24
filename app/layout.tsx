@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import { loadCourse } from '@/lib/content';
+import 'katex/dist/katex.min.css';
 import './globals.css';
 
 // Self-hosted by Next.js at build time: no render-blocking request to Google, no layout shift.

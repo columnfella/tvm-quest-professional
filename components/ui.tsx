@@ -3,9 +3,10 @@ import { AnimatePresence, m } from 'framer-motion';
 import { X } from 'lucide-react';
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { isDisplayLine, renderTex, splitTex } from '@/lib/tex';
 
-/** Renders ^{sup} and _{sub} markup used in formulas. */
-export function Rich({ text }: { text: string }) {
+/** Renders ^{sup} and _{sub} markup in plain text. */
+function Scripts({ text }: { text: string }) {
   const parts: React.ReactNode[] = [];
   const re = /([\^_])\{([^}]*)\}/g;
   let last = 0;
@@ -18,6 +19,30 @@ export function Rich({ text }: { text: string }) {
   }
   if (last < text.length) parts.push(text.slice(last));
   return <>{parts}</>;
+}
+
+/** Text with typeset maths: \( inline \) and \[ displayed \] formulas (KaTeX), plus ^{sup} and _{sub}. */
+export function Rich({ text }: { text: string }) {
+  return (
+    <>
+      {splitTex(text).map((p, i) =>
+        'tex' in p
+          ? <span key={i} className={p.display ? 'math-block' : 'math-inline'} dangerouslySetInnerHTML={{ __html: renderTex(p.tex, p.display) }} />
+          : <Scripts key={i} text={p.text} />,
+      )}
+    </>
+  );
+}
+
+/** Formula-sheet lines: displayed formulas centred on their own row, other lines as short notes. */
+export function SheetLines({ lines }: { lines: string[] }) {
+  return (
+    <div className="sheet-lines">
+      {lines.map((l, i) => (isDisplayLine(l)
+        ? <div key={i} className="sheet-math"><Rich text={l} /></div>
+        : <p key={i} className="sheet-note"><Rich text={l} /></p>))}
+    </div>
+  );
 }
 
 /** Like Rich, plus **bold** spans (used by the key-concepts cards). */

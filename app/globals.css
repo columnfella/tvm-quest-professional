@@ -178,10 +178,6 @@ b, strong { font-weight: 600; }
 .row-cta { flex: none; align-self: center; font-size: 13px; font-weight: 500; color: var(--accent); }
 
 /* formula sheet */
-.sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
-.sheet-card { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--card-2); display: flex; flex-direction: column; gap: 2px; }
-.sheet-card b { margin-bottom: 2px; font-size: 14px; }
-.sheet-card .formula { font-size: 13px; }
 .sheet-title { font-size: 15px; margin: 18px 0 8px; }
 .sheet-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .sheet-table th, .sheet-table td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -613,3 +609,27 @@ b, strong { font-weight: 600; }
 .concept-card h3 { font-size: 14.5px; margin-bottom: 6px; }
 .concept-card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
 .concept-card b { color: var(--ink); }
+
+/* ---------- typeset maths (KaTeX) ---------- */
+.katex { font-size: 1.08em; }
+.math-block { display: block; }
+.katex-display { margin: 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.sheet-lines { display: flex; flex-direction: column; gap: 7px; }
+.sheet-math { overflow-x: auto; text-align: center; }
+.sheet-note { position: relative; padding-left: 15px; font-size: 13.5px; line-height: 1.55; }
+.sheet-note::before { content: ''; position: absolute; left: 3px; top: 0.62em; width: 6px; height: 6px; border-radius: 50%; }
+.sheet-table td { vertical-align: middle; }
+.concept-n { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 6px; font-size: 12px; vertical-align: 1px; }
+
+.sheet-grid { columns: 2 300px; column-gap: 12px; }
+.sheet-card { break-inside: avoid; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px 16px; background: var(--card); }
+.sheet-card h3 { font-size: 14px; font-weight: 600; color: var(--ink); }
+.sheet-math { padding: 10px 12px; border-radius: var(--radius-sm); background: var(--card-2); }
+.sheet-note { color: var(--ink-2); }
+.sheet-note::before { background: var(--accent); opacity: 0.6; }
+.hint-card .sheet-math { background: var(--card); }
+.sheet-table th, .sheet-table td { padding: 9px 10px; }
+.sheet-table tr:nth-child(even) { background: var(--card-2); }
+.concept-list { display: block; columns: 2 300px; column-gap: 12px; }
+.concept-card { break-inside: avoid; margin-bottom: 12px; }
+.concept-n { background: var(--accent-soft); color: var(--accent); font-weight: 600; }

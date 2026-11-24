@@ -4,7 +4,7 @@ import { BookOpen, Calculator, Check, ChevronDown, Lightbulb, X } from 'lucide-r
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { shuffle, useCourse, type Lesson as L, type Question } from '@/lib/course';
 import type { Game } from '@/lib/store';
-import { Bar, Btn, Modal, QText, Rich } from './ui';
+import { Bar, Btn, Modal, QText, Rich, SheetLines } from './ui';
 
 type G = Game;
 export type LessonResult = { correctFirst: number; total: number; ms: number; mistakes: number; kind: 'quiz' | 'match' };
@@ -144,7 +144,7 @@ export default function Lesson({ g, lesson, questions, onExit, onFinish, openCal
             <Lightbulb size={18} />
             <div>
               <b>{hint.title}</b>
-              {hint.lines.map((l, i) => <div key={i} className="formula"><Rich text={l} /></div>)}
+              <SheetLines lines={hint.lines} />
             </div>
           </div>
         )}
