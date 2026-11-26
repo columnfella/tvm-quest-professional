@@ -1,5 +1,5 @@
 'use client';
-import { ArrowLeft, BookOpen, Check, ChevronRight, Clock, Lightbulb, Shuffle, Undo2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, ChevronRight, Clock, GraduationCap, Lightbulb, Shuffle, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { loadChapter, useCourse, type Chapter, type Lesson } from '@/lib/course';
 import type { LearnLesson } from '@/lib/learn';
@@ -112,7 +112,7 @@ function KeyConcepts({ chapter, open, onClose }: { chapter: Chapter; open: boole
 
 const LEARN = 'learn'; // tab id of the interactive lessons
 
-export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLearn }: { g: Game; chapter: Chapter; onBack: () => void; onPlay: (l: Lesson) => void; onQuick: (mode: 'mix' | 'review', part: string) => void; onLearn: (l: LearnLesson) => void }) {
+export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLearn, onExam }: { g: Game; chapter: Chapter; onBack: () => void; onPlay: (l: Lesson) => void; onQuick: (mode: 'mix' | 'review', part: string) => void; onLearn: (l: LearnLesson) => void; onExam?: () => void }) {
   const course = useCourse();
   const p = chapterProgress(g, chapter);
   const learn = learnLessons(chapter.id);
@@ -165,6 +165,18 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
           )}
         </div>
       </section>
+
+      {chapter.exam && onExam && (
+        <section className="exam-card">
+          <span className="exam-card-icon"><GraduationCap size={22} /></span>
+          <div className="exam-card-text">
+            <h2>{chapter.exam.title}</h2>
+            {chapter.exam.blurb && <p className="muted">{chapter.exam.blurb}</p>}
+            <small>{chapter.exam.groups.reduce((n, g2) => n + g2.count, 0)} questions{chapter.exam.minutes ? ` · ${chapter.exam.minutes} minutes` : ' · untimed'}</small>
+          </div>
+          <Btn variant="primary" onClick={onExam}>Start exam</Btn>
+        </section>
+      )}
 
       {parts.length > 1 && (
         <div className="tabs" role="tablist">

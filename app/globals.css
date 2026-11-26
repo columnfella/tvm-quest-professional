@@ -633,3 +633,46 @@ b, strong { font-weight: 600; }
 .concept-list { display: block; columns: 2 300px; column-gap: 12px; }
 .concept-card { break-inside: avoid; margin-bottom: 12px; }
 .concept-n { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+/* ---------- exam mode (components/Exam.tsx) ---------- */
+.exam, .exam-review { --ex-good: var(--good); --ex-bad: var(--bad); }
+.exam-card { display: flex; align-items: center; gap: 14px; margin-top: 20px; padding: 14px 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); flex-wrap: wrap; }
+.exam-card-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent); flex: none; }
+.exam-card-text { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 2px; }
+.exam-card-text h2 { font-size: 16px; }
+.exam-card-text p { font-size: 13.5px; line-height: 1.45; }
+.exam-card-text small { color: var(--muted); font-size: 12.5px; }
+.exam-title { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.exam-title small { font-size: 13px; color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exam-clock { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.exam-clock.low { color: var(--bad); }
+.exam-nav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.exam-dot { position: relative; width: 34px; height: 34px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--card); color: var(--ink); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.exam-dot:hover { border-color: var(--accent); }
+.exam-dot.done { background: var(--accent-soft); border-color: var(--accent); }
+.exam-dot.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
+.exam-dot.flag::after { content: ''; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); border: 2px solid var(--card); }
+.exam-review { max-width: 800px; margin: 0 auto; padding: 24px max(3vw, 16px) 80px; display: flex; flex-direction: column; gap: 16px; }
+.exam-score { padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; }
+.exam-score small { color: var(--muted); font-size: 13px; }
+.exam-score h1 { font-size: 40px; font-variant-numeric: tabular-nums; }
+.exam-pct { font-size: 20px; font-weight: 600; }
+.exam-pct.good { color: var(--good); }
+.exam-pct.bad { color: var(--bad); }
+.exam-groups { width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 8px; margin: 12px 0 4px; }
+.exam-group { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr 44px; align-items: center; gap: 10px; text-align: left; font-size: 13.5px; }
+.exam-group b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.exam-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.exam-review-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+.exam-review-head h2 { font-size: 18px; }
+.exam-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); cursor: pointer; }
+.exam-item { display: flex; flex-direction: column; gap: 8px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.exam-mark.good { background: var(--good-soft); color: var(--good); border-color: transparent; }
+.exam-mark.bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+.exam-yours { font-style: normal; font-weight: 600; color: var(--muted); }
+.exam-empty { text-align: center; }
+@media (max-width: 600px) {
+  .exam-dot { width: 30px; height: 30px; font-size: 12px; }
+  .exam-group { grid-template-columns: 1fr 1fr 40px; }
+}
+.exam-mark::before { background: currentColor !important; }

@@ -4,7 +4,7 @@
 // See content/README.md for the file format.
 import fs from 'fs';
 import path from 'path';
-import type { Chapter, Coach, Concept, Course, Part, QuestionMeta, Difficulty, Hint, Lesson, Pair, Question, Section } from './course';
+import type { Chapter, Coach, Concept, Course, Exam, Part, QuestionMeta, Difficulty, Hint, Lesson, Pair, Question, Section } from './course';
 
 const ROOT = path.join(process.cwd(), 'content');
 const ASSETS = path.join(process.cwd(), 'public', 'assets');
@@ -275,6 +275,25 @@ function readCourse(): FullCourse {
       return;
     }
 
+    // exam mode: a random quiz that draws `count` questions from each group, in group order
+    let exam: Exam | null = null;
+    if (isObj(ch.exam)) {
+      const rawExam = ch.exam;
+      const byId = new Map(qs.map((q) => [q.id, q.key]));
+      const groups = (Array.isArray(rawExam.groups) ? rawExam.groups : []).flatMap((rg, gi) => {
+        if (!isObj(rg)) return [];
+        const keys = new Set<string>();
+        for (const x of Array.isArray(rg.ids) ? rg.ids : []) {
+          const k = byId.get(str(x));
+          if (k) keys.add(k); else issues.push(`${where} exam group #${gi + 1}: unknown question id ${JSON.stringify(x)}`);
+        }
+        const count = Math.min(Math.floor(num(rg.count, 1)), keys.size);
+        return count ? [{ label: str(rg.label, `Group ${gi + 1}`), count, keys: [...keys] }] : [];
+      });
+      if (groups.length) exam = { title: str(rawExam.title, 'Exam mode'), blurb: str(rawExam.blurb), minutes: num(rawExam.minutes, 0), groups };
+      else issues.push(`${where}: "exam" has no usable groups, skipped`);
+    }
+
     chapters.push({
       id,
       number,
@@ -288,6 +307,7 @@ function readCourse(): FullCourse {
       pairsMono: ch.pairsMono === true,
       hints,
       concepts,
+      exam,
       sections,
       questionKeys: qs.map((q) => q.key),
     });
