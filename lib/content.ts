@@ -4,7 +4,7 @@
 // See content/README.md for the file format.
 import fs from 'fs';
 import path from 'path';
-import type { Chapter, Coach, Concept, Course, Exam, QuizPrep, QuizStep, Part, QuestionMeta, Difficulty, Hint, Lesson, Pair, Question, Section } from './course';
+import type { Chapter, Coach, Concept, Course, Diagram, DiagramNode, Exam, QuizPrep, QuizStep, Part, QuestionMeta, Difficulty, Hint, Lesson, Pair, Question, Section } from './course';
 
 const ROOT = path.join(process.cwd(), 'content');
 const ASSETS = path.join(process.cwd(), 'public', 'assets');
@@ -55,7 +55,43 @@ function parseConcept(v: unknown): Concept | null {
   if (!isObj(v)) return null;
   const points = Array.isArray(v.points) ? v.points.map((l) => str(l)).filter(Boolean) : [];
   if (!points.length) return null;
-  return { title: str(v.title, 'Key concept'), points };
+  const diagrams = (Array.isArray(v.diagrams) ? v.diagrams : []).map(parseDiagram).filter((d): d is Diagram => !!d);
+  return { title: str(v.title, 'Key concept'), intro: str(v.intro), points, diagrams };
+}
+
+const TONES = ['up', 'down', 'gold', 'info'] as const;
+function parseNode(v: unknown): DiagramNode | null {
+  if (typeof v === 'string') return v.trim() ? { label: v.trim(), sub: '', tone: '' } : null;
+  if (!isObj(v) || !str(v.label)) return null;
+  return { label: str(v.label), sub: str(v.sub), tone: TONES.find((t) => t === str(v.tone)) ?? '' };
+}
+const nodes = (v: unknown) => (Array.isArray(v) ? v.map(parseNode).filter((n): n is DiagramNode => !!n) : []);
+
+/** A key-concept diagram (see Diagram in lib/course.ts); anything malformed is dropped. */
+function parseDiagram(v: unknown): Diagram | null {
+  if (!isObj(v)) return null;
+  const base = { title: str(v.title), note: str(v.note) };
+  const kind = str(v.kind);
+  if (kind === 'compare') {
+    const cols = Array.isArray(v.cols) ? v.cols.map((x) => str(x)) : [];
+    const rows = (Array.isArray(v.rows) ? v.rows : []).filter(Array.isArray).map((r) => (r as unknown[]).map((x) => str(x)));
+    return cols.length && rows.length ? { kind, ...base, cols, rows } : null;
+  }
+  if (kind === 'ladder' || kind === 'nest' || kind === 'flow') {
+    const steps = nodes(v.steps);
+    return steps.length ? { kind, ...base, steps } : null;
+  }
+  if (kind === 'branch') {
+    const root = parseNode(v.root);
+    const children = nodes(v.children);
+    return root && children.length ? { kind, ...base, root, children } : null;
+  }
+  if (kind === 'equation') {
+    const parts = nodes(v.parts);
+    const ops = Array.isArray(v.ops) ? v.ops.map((x) => str(x)) : [];
+    return parts.length >= 2 ? { kind, ...base, parts, ops } : null;
+  }
+  return null;
 }
 
 /** Answer may be a letter ("B"), a 0-based index (1), or the exact text of the right choice. */

@@ -1,11 +1,12 @@
 'use client';
-import { ArrowLeft, BookOpen, Check, ChevronRight, ClipboardList, Clock, GraduationCap, Lightbulb, ListChecks, Shuffle, Undo2 } from 'lucide-react';
+import { Activity, ArrowLeft, BookOpen, Check, ChevronRight, ClipboardList, Clock, GraduationCap, Lightbulb, ListChecks, Shuffle, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { loadChapter, useCourse, type Chapter, type Lesson, type QuizAction } from '@/lib/course';
 import type { LearnLesson } from '@/lib/learn';
 import type { Game } from '@/lib/store';
 import { learnLessons } from '@/lessons';
 import { chapterProgress } from './Home';
+import { ConceptBoard } from './ConceptMap';
 import { QuizChecklist, QuizCoverage } from './QuizPrep';
 import { Bar, Btn, Modal, Rich, RichText, SheetLines } from './ui';
 
@@ -96,16 +97,21 @@ function CheatSheet({ chapter, open, onClose }: { chapter: Chapter; open: boolea
 
 /** The chapter's key ideas in plain words: a review to read alongside the formula sheet. */
 function KeyConcepts({ chapter, open, onClose }: { chapter: Chapter; open: boolean; onClose: () => void }) {
+  const hasPictures = chapter.concepts.some((c) => c.diagrams.length > 0);
+  const [text, setText] = useState(false);
   return (
     <Modal open={open} onClose={onClose} title="Key concepts" wide>
-      <p className="muted small" style={{ marginBottom: 12 }}>{chapter.title}: the main ideas to understand before practising.</p>
-      <div className="concept-list">
-        {chapter.concepts.map((c, i) => (
-          <section key={i} className="concept-card">
-            <h3><span className="concept-n">{i + 1}</span>{c.title}</h3>
-            <ul>{c.points.map((p, j) => <li key={j}><RichText text={p} /></li>)}</ul>
-          </section>
-        ))}
+      <div className="kc-top">
+        <p className="muted small">{chapter.title}: {hasPictures && !text ? 'each idea as a picture, so you can remember it by its shape.' : 'the main ideas to understand before practising.'}</p>
+        {hasPictures && (
+          <div className="seg kc-seg" role="tablist" aria-label="Show key concepts as">
+            <button role="tab" aria-selected={!text} className={!text ? 'on' : ''} onClick={() => setText(false)}>Diagrams</button>
+            <button role="tab" aria-selected={text} className={text ? 'on' : ''} onClick={() => setText(true)}>Text</button>
+          </div>
+        )}
+      </div>
+      <div className={`concept-list ${hasPictures && !text ? 'pictures' : ''}`}>
+        {chapter.concepts.map((c, i) => <ConceptBoard key={i} c={c} n={i + 1} text={text} />)}
       </div>
     </Modal>
   );
@@ -113,7 +119,7 @@ function KeyConcepts({ chapter, open, onClose }: { chapter: Chapter; open: boole
 
 const LEARN = 'learn'; // tab id of the interactive lessons
 
-export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLearn, onExam }: { g: Game; chapter: Chapter; onBack: () => void; onPlay: (l: Lesson) => void; onQuick: (mode: 'mix' | 'review', part: string) => void; onLearn: (l: LearnLesson) => void; onExam?: () => void }) {
+export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLearn, onExam, onEvaluate }: { g: Game; chapter: Chapter; onBack: () => void; onPlay: (l: Lesson) => void; onQuick: (mode: 'mix' | 'review', part: string) => void; onLearn: (l: LearnLesson) => void; onExam?: () => void; onEvaluate?: () => void }) {
   const course = useCourse();
   const p = chapterProgress(g, chapter);
   const learn = learnLessons(chapter.id);
@@ -193,6 +199,7 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
           <div className="exam-card-actions">
             {chapter.quiz && <Btn variant="secondary" onClick={() => setCover(true)}><ListChecks size={16} /> What&apos;s on the quiz</Btn>}
             {chapter.quiz && chapter.quiz.steps.length > 0 && <Btn variant="secondary" onClick={() => setPlan(true)}><ClipboardList size={16} /> Review for the quiz</Btn>}
+            {onEvaluate && <Btn variant="secondary" onClick={onEvaluate} title="Adaptive practice across every topic, with a mastery score"><Activity size={16} /> Evaluate</Btn>}
             {chapter.exam && onExam && <Btn variant="primary" onClick={onExam}>Start exam</Btn>}
           </div>
         </section>
@@ -216,6 +223,7 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
       {part !== LEARN && keys.length > 0 && (
         <div className="quick-row">
           <Btn variant="primary" onClick={() => onQuick('mix', part)}><Shuffle size={16} /> Practice {course.quickPracticeSize} random questions</Btn>
+          {onEvaluate && !chapter.quiz && !chapter.exam && <Btn variant="secondary" onClick={onEvaluate}><Activity size={16} /> Evaluate</Btn>}
           <Btn variant="secondary" onClick={() => onQuick('review', part)} disabled={missed === 0} title={missed ? '' : 'No incorrect answers to review yet'}>
             <Undo2 size={16} /> Review incorrect{missed ? ` (${missed})` : ''}
           </Btn>

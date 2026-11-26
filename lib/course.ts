@@ -5,7 +5,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 
 export type Difficulty = { label: string; xp: number; color: string };
 export type Hint = { title: string; lines: string[]; topics: string[] };
-export type Concept = { title: string; points: string[] }; // key-concepts review cards
+/** A box in a key-concept diagram. Text may use **bold** and \( TeX \). tone colours it like a ticker. */
+export type DiagramNode = { label: string; sub: string; tone: '' | 'up' | 'down' | 'gold' | 'info' };
+/** Visual summaries for picture memory: comparison table, priority ladder, nested sets, flow, decision branch, equation. */
+export type Diagram =
+  | { kind: 'compare'; title: string; note: string; cols: string[]; rows: string[][] }
+  | { kind: 'ladder' | 'nest' | 'flow'; title: string; note: string; steps: DiagramNode[] }
+  | { kind: 'branch'; title: string; note: string; root: DiagramNode; children: DiagramNode[] }
+  | { kind: 'equation'; title: string; note: string; parts: DiagramNode[]; ops: string[] };
+export type Concept = { title: string; intro: string; points: string[]; diagrams: Diagram[] }; // key-concepts review cards
 /** Exam mode: `count` random questions from each group (by question key), shown in group order. minutes 0 = untimed. */
 export type Exam = { title: string; blurb: string; minutes: number; groups: { label: string; count: number; keys: string[] }[] };
 /** Quiz guide: coverage, homework map and a review checklist. Strings may use **bold** and \( TeX \). */

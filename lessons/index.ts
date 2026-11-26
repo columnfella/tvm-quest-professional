@@ -10,7 +10,7 @@ const registry: Record<string, LearnMeta[]> = {
     { slug: 'constant-growth', title: 'Constant growth (Gordon)', summary: 'Growth races discounting: why r must beat g, and how sensitive the price is.', minutes: 10, icon: 'chart_increasing_3d.png', load: () => import('./stocks/03-constant-growth') },
     { slug: 'risk-and-return', title: 'Risk, required return & price', summary: 'Beta sets the required return; the market trades until expected = required.', minutes: 9, icon: 'high_voltage_3d.png', load: () => import('./stocks/04-risk-return') },
     { slug: 'nonconstant-growth', title: 'Nonconstant growth', summary: 'Grow the dividends, park a horizon value, discount it all back.', minutes: 11, icon: 'rocket_3d.png', load: () => import('./stocks/05-nonconstant') },
-    { slug: 'growth-and-pvgo', title: 'Where growth comes from: SGR & PVGO', summary: 'Retained earnings, ROE versus r, and when growth destroys value.', minutes: 10, icon: 'seedling_3d.png', load: () => import('./stocks/06-pvgo') },
+    { slug: 'growth-and-pvgo', title: 'Where growth comes from: SGR & PVGO', summary: 'Payout vs retention, g = ROE × b, pricing from EPS (quiz Q14), PVGO and when growth destroys value.', minutes: 18, icon: 'seedling_3d.png', load: () => import('./stocks/06-pvgo') },
     { slug: 'fcf-model', title: 'Free cash flow model', summary: 'Value the whole firm, subtract the other claims, divide by shares.', minutes: 8, icon: 'bank_3d.png', load: () => import('./stocks/07-fcf') },
   ],
 };

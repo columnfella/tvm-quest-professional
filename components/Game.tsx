@@ -7,6 +7,7 @@ import type { LearnLesson } from '@/lib/learn';
 import { CourseProvider, shuffle, useChapterQuestions, useCourseIndex, type Course, type Lesson as L } from '@/lib/course';
 import { useGame } from '@/lib/store';
 import ChapterView from './Chapter';
+import EvaluateLoader from './Evaluate';
 import ExamLoader from './Exam';
 import Home, { TopBar } from './Home';
 import Lesson, { type LessonResult } from './Lesson';
@@ -51,6 +52,7 @@ type Screen =
   | { v: 'play'; lesson: L }
   | { v: 'learn'; lesson: LearnLesson }
   | { v: 'exam'; chapterId: string }
+  | { v: 'evaluate'; chapterId: string }
   | { v: 'results'; lesson: L; r: LessonResult };
 
 export type PanelId = 'profile' | 'settings' | 'calc' | 'rename';
@@ -101,7 +103,7 @@ export default function Game({ course: raw }: { course: Course }) {
   // (home → chapter → lesson/results) gets a history entry; Back goes up one level (a lesson goes back to its
   // chapter, so a finished set's results are never recorded twice).
   const depthOf = (s: Screen) => (s.v === 'home' ? 0 : s.v === 'chapter' ? 1 : 2);
-  const chapterOf = (s: Screen) => (s.v === 'home' ? undefined : s.v === 'chapter' ? s.id : s.v === 'exam' ? s.chapterId : s.lesson.chapterId);
+  const chapterOf = (s: Screen) => (s.v === 'home' ? undefined : s.v === 'chapter' ? s.id : s.v === 'exam' || s.v === 'evaluate' ? s.chapterId : s.lesson.chapterId);
   const screenRef = useRef(screen);
   screenRef.current = screen;
   const skipPops = useRef(0);
@@ -195,7 +197,12 @@ export default function Game({ course: raw }: { course: Course }) {
               )}
               {screen.v === 'chapter' && (
                 <m.div key={'c' + screen.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
-                  <ChapterView g={g} chapter={course.chapterMap[screen.id]} onBack={() => go({ v: 'home' })} onPlay={play} onQuick={(m, part) => quick(screen.id, m, part)} onLearn={(lesson) => go({ v: 'learn', lesson })} onExam={() => go({ v: 'exam', chapterId: screen.id })} />
+                  <ChapterView g={g} chapter={course.chapterMap[screen.id]} onBack={() => go({ v: 'home' })} onPlay={play} onQuick={(m, part) => quick(screen.id, m, part)} onLearn={(lesson) => go({ v: 'learn', lesson })} onExam={() => go({ v: 'exam', chapterId: screen.id })} onEvaluate={() => go({ v: 'evaluate', chapterId: screen.id })} />
+                </m.div>
+              )}
+              {screen.v === 'evaluate' && course.chapterMap[screen.chapterId] && (
+                <m.div key={'v' + screen.chapterId} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
+                  <EvaluateLoader g={g} chapter={course.chapterMap[screen.chapterId]} onExit={() => go({ v: 'chapter', id: screen.chapterId })} openCalc={toggleCalc} />
                 </m.div>
               )}
               {screen.v === 'exam' && course.chapterMap[screen.chapterId]?.exam && (
