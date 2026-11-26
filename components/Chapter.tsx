@@ -1,11 +1,12 @@
 'use client';
-import { ArrowLeft, BookOpen, Check, ChevronRight, Clock, GraduationCap, Lightbulb, Shuffle, Undo2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, Check, ChevronRight, ClipboardList, Clock, GraduationCap, Lightbulb, ListChecks, Shuffle, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { loadChapter, useCourse, type Chapter, type Lesson } from '@/lib/course';
+import { loadChapter, useCourse, type Chapter, type Lesson, type QuizAction } from '@/lib/course';
 import type { LearnLesson } from '@/lib/learn';
 import type { Game } from '@/lib/store';
 import { learnLessons } from '@/lessons';
 import { chapterProgress } from './Home';
+import { QuizChecklist, QuizCoverage } from './QuizPrep';
 import { Bar, Btn, Modal, Rich, RichText, SheetLines } from './ui';
 
 /** "Best 80%" for a finished set, nothing otherwise. */
@@ -33,7 +34,7 @@ function LessonRow({ lesson, n, g, onPlay }: { lesson: Lesson; n: number; g: Gam
 }
 
 /** Interactive lessons of the chapter (the Learn tab). */
-function LearnList({ lessons, g, onLearn }: { lessons: LearnLesson[]; g: Game; onLearn: (l: LearnLesson) => void }) {
+function LearnList({ lessons, g, onLearn, skip = [] }: { lessons: LearnLesson[]; g: Game; onLearn: (l: LearnLesson) => void; skip?: string[] }) {
   const done = lessons.filter((l) => g.state.lessons[l.id]?.done).length;
   return (
     <section className="sec">
@@ -51,7 +52,7 @@ function LearnList({ lessons, g, onLearn }: { lessons: LearnLesson[]; g: Game; o
                 <span className="row-main">
                   <span className="row-title">{l.title}</span>
                   <span className="row-desc">{l.summary}</span>
-                  <span className="row-meta"><Clock size={12} /> {l.minutes} min</span>
+                  <span className="row-meta"><Clock size={12} /> {l.minutes} min{skip.includes(l.slug) && <span className="quiz-skip">Not on the quiz</span>}</span>
                 </span>
                 {prog?.done && <span className="row-score">{best(prog.bestAcc)}</span>}
                 <span className="row-cta">{prog?.done ? 'Review' : 'Start'}</span>
@@ -125,6 +126,21 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
   const [part, setPart] = useState(parts[0]?.id ?? '');
   const [sheet, setSheet] = useState(false);
   const [concepts, setConcepts] = useState(false);
+  const [cover, setCover] = useState(false);
+  const [plan, setPlan] = useState(false);
+  /** A quiz-checklist step's button: open its lesson, practice set, sheet or exam. */
+  const act = (a: QuizAction) => {
+    if (a.kind === 'learn') { const l = learn.find((x) => x.slug === a.target); if (l) onLearn(l); }
+    else if (a.kind === 'section') {
+      const sec = chapter.sections.find((x) => x.name === a.target);
+      const l = sec?.lessons.find((x) => !g.state.lessons[x.id]?.done) ?? sec?.lessons[0];
+      if (l) onPlay(l);
+    }
+    else if (a.kind === 'exam') onExam?.();
+    else if (a.kind === 'review') onQuick('review', '');
+    else if (a.kind === 'sheet') setSheet(true);
+    else setConcepts(true);
+  };
   useEffect(() => {
     try {
       const saved = localStorage.getItem(tabKey);
@@ -166,15 +182,19 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
         </div>
       </section>
 
-      {chapter.exam && onExam && (
+      {(chapter.quiz || (chapter.exam && onExam)) && (
         <section className="exam-card">
           <span className="exam-card-icon"><GraduationCap size={22} /></span>
           <div className="exam-card-text">
-            <h2>{chapter.exam.title}</h2>
-            {chapter.exam.blurb && <p className="muted">{chapter.exam.blurb}</p>}
-            <small>{chapter.exam.groups.reduce((n, g2) => n + g2.count, 0)} questions{chapter.exam.minutes ? ` · ${chapter.exam.minutes} minutes` : ' · untimed'}</small>
+            <h2>{chapter.quiz?.title ?? chapter.exam?.title}</h2>
+            <p className="muted">{chapter.quiz ? 'See what it covers, follow the review plan step by step, then take a practice exam with the same mix as the mock quiz.' : chapter.exam?.blurb}</p>
+            {chapter.exam && <small>Practice exam: {chapter.exam.groups.reduce((n, g2) => n + g2.count, 0)} questions{chapter.exam.minutes ? ` · ${chapter.exam.minutes} minutes` : ' · untimed'}</small>}
           </div>
-          <Btn variant="primary" onClick={onExam}>Start exam</Btn>
+          <div className="exam-card-actions">
+            {chapter.quiz && <Btn variant="secondary" onClick={() => setCover(true)}><ListChecks size={16} /> What&apos;s on the quiz</Btn>}
+            {chapter.quiz && chapter.quiz.steps.length > 0 && <Btn variant="secondary" onClick={() => setPlan(true)}><ClipboardList size={16} /> Review for the quiz</Btn>}
+            {chapter.exam && onExam && <Btn variant="primary" onClick={onExam}>Start exam</Btn>}
+          </div>
         </section>
       )}
 
@@ -191,7 +211,7 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
         </div>
       )}
 
-      {part === LEARN && <LearnList lessons={learn} g={g} onLearn={onLearn} />}
+      {part === LEARN && <LearnList lessons={learn} g={g} onLearn={onLearn} skip={chapter.quiz?.skipLearn} />}
 
       {part !== LEARN && keys.length > 0 && (
         <div className="quick-row">
@@ -219,6 +239,8 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
 
       <CheatSheet chapter={chapter} open={sheet} onClose={() => setSheet(false)} />
       <KeyConcepts chapter={chapter} open={concepts} onClose={() => setConcepts(false)} />
+      <QuizCoverage chapter={chapter} open={cover} onClose={() => setCover(false)} onChecklist={() => setPlan(true)} />
+      <QuizChecklist chapter={chapter} g={g} open={plan} onClose={() => setPlan(false)} onAction={act} />
     </main>
   );
 }

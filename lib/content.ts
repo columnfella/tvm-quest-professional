@@ -4,7 +4,7 @@
 // See content/README.md for the file format.
 import fs from 'fs';
 import path from 'path';
-import type { Chapter, Coach, Concept, Course, Exam, Part, QuestionMeta, Difficulty, Hint, Lesson, Pair, Question, Section } from './course';
+import type { Chapter, Coach, Concept, Course, Exam, QuizPrep, QuizStep, Part, QuestionMeta, Difficulty, Hint, Lesson, Pair, Question, Section } from './course';
 
 const ROOT = path.join(process.cwd(), 'content');
 const ASSETS = path.join(process.cwd(), 'public', 'assets');
@@ -294,6 +294,31 @@ function readCourse(): FullCourse {
       else issues.push(`${where}: "exam" has no usable groups, skipped`);
     }
 
+    // quiz guide: what the next quiz covers, the homework, and a step-by-step review plan
+    let quiz: QuizPrep | null = null;
+    if (isObj(ch.quiz)) {
+      const rq = ch.quiz;
+      const strs = (v: unknown) => (Array.isArray(v) ? v.map((x) => str(x)).filter(Boolean) : []);
+      const kinds = ['learn', 'section', 'exam', 'review', 'sheet', 'concepts'] as const;
+      const steps: QuizStep[] = (Array.isArray(rq.steps) ? rq.steps : []).flatMap((rs, i) => {
+        if (!isObj(rs) || !str(rs.title)) { issues.push(`${where} quiz step #${i + 1}: needs a "title", skipped`); return []; }
+        const ra = isObj(rs.action) ? rs.action : null;
+        const kind = ra ? kinds.find((k) => k === str(ra.kind)) : undefined;
+        if (ra && !kind) issues.push(`${where} quiz step #${i + 1}: unknown action ${JSON.stringify(ra.kind)}`);
+        return [{ id: str(rs.id, String(i + 1)), title: str(rs.title), detail: str(rs.detail), action: ra && kind ? { kind, target: str(ra.target) } : null }];
+      });
+      quiz = {
+        title: str(rq.title, 'Quiz'),
+        format: str(rq.format),
+        covers: strs(rq.covers),
+        skip: strs(rq.skip),
+        lowPriority: strs(rq.lowPriority),
+        homework: (Array.isArray(rq.homework) ? rq.homework : []).filter(isObj).map((h) => ({ topic: str(h.topic), required: str(h.required), optional: str(h.optional) })),
+        skipLearn: strs(rq.skipLearn),
+        steps,
+      };
+    }
+
     chapters.push({
       id,
       number,
@@ -308,6 +333,7 @@ function readCourse(): FullCourse {
       hints,
       concepts,
       exam,
+      quiz,
       sections,
       questionKeys: qs.map((q) => q.key),
     });

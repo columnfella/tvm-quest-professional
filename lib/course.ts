@@ -8,6 +8,19 @@ export type Hint = { title: string; lines: string[]; topics: string[] };
 export type Concept = { title: string; points: string[] }; // key-concepts review cards
 /** Exam mode: `count` random questions from each group (by question key), shown in group order. minutes 0 = untimed. */
 export type Exam = { title: string; blurb: string; minutes: number; groups: { label: string; count: number; keys: string[] }[] };
+/** Quiz guide: coverage, homework map and a review checklist. Strings may use **bold** and \( TeX \). */
+export type QuizAction = { kind: 'learn' | 'section' | 'exam' | 'review' | 'sheet' | 'concepts'; target: string };
+export type QuizStep = { id: string; title: string; detail: string; action: QuizAction | null };
+export type QuizPrep = {
+  title: string;
+  format: string;
+  covers: string[];
+  skip: string[];
+  lowPriority: string[];
+  homework: { topic: string; required: string; optional: string }[];
+  skipLearn: string[]; // Learn lesson slugs that aren't on the quiz
+  steps: QuizStep[];
+};
 export type Pair = { left: string; right: string };
 export type Part = { id: string; label: string; tagline: string; icon: string }; // e.g. Conceptual / Practice
 // photo: show the image in a round frame; cutout: a transparent PNG/WebP of a person that rises from the corner; neither: emoji + drawn suit
@@ -59,6 +72,7 @@ export type Chapter = {
   hints: Hint[];
   concepts: Concept[];
   exam: Exam | null;
+  quiz: QuizPrep | null;
   sections: Section[];
   questionKeys: string[];
 };
