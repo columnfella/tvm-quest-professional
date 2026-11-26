@@ -3,6 +3,7 @@ import { AnimatePresence, m } from 'framer-motion';
 import { BookOpen, Calculator, Check, ChevronDown, Lightbulb, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { shuffle, useCourse, type Lesson as L, type Question } from '@/lib/course';
+import { canShuffleChoices } from '@/lib/choices';
 import type { Game } from '@/lib/store';
 import { Bar, Btn, Modal, QText, Rich, SheetLines } from './ui';
 
@@ -11,13 +12,6 @@ export type LessonResult = { correctFirst: number; total: number; ms: number; mi
 
 const LETTERS = 'ABCDEFGHIJ'.split('');
 
-/** Choices that reference other choices by letter ("Statements a and c", "All of the above") or True/False keep their order. */
-const FIXED_ORDER = /(statements?\s+[a-e]\b|\b[a-e]\s+and\s+[a-e]\b|all of the|none of the|above|both\s+[a-e]\b)/i;
-function canShuffle(q: Question) {
-  if (q.shuffle === false) return false;
-  if (q.choices.length === 2 && q.choices.every((c) => /^(true|false)$/i.test(c))) return false;
-  return !q.choices.some((c) => FIXED_ORDER.test(c));
-}
 
 export default function Lesson({ g, lesson, questions, onExit, onFinish, openCalc }: { g: G; lesson: L; questions: Record<string, Question>; onExit: () => void; onFinish: (r: LessonResult) => void; openCalc: () => void }) {
   const course = useCourse();
@@ -43,7 +37,7 @@ export default function Lesson({ g, lesson, questions, onExit, onFinish, openCal
   // display order of the choices (indices into q.choices), reshuffled each time a question is shown
   const order = useMemo(() => {
     const idx = q.choices.map((_, i) => i);
-    return canShuffle(q) ? shuffle(idx) : idx;
+    return canShuffleChoices(q) ? shuffle(idx) : idx;
   }, [q, pos]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const check = useCallback(() => {

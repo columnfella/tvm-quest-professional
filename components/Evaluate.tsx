@@ -4,14 +4,12 @@
 import { BookOpen, Calculator, ChevronDown, RotateCcw, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { shuffle, useChapterQuestions, useCourse, type Chapter, type Question } from '@/lib/course';
+import { canShuffleChoices } from '@/lib/choices';
 import { MASTERED, emptyMastery, level, nextQuestion, overallMastery, recordAnswer, resetMastery, skillMastery, topicMix, topicSignals, type MasteryState, type Skill } from '@/lib/mastery';
 import { completeDay, type Game } from '@/lib/store';
 import { Bar, Btn, Modal, QText } from './ui';
 
 const LETTERS = 'ABCDEFGHIJ'.split('');
-const FIXED_ORDER = /(statements?\s+[a-e]|[a-e]\s+and\s+[a-e]|all of the|none of the|above|both\s+[a-e])/i;
-const canShuffle = (q: Question) =>
-  q.shuffle !== false && !(q.choices.length === 2 && q.choices.every((c) => /^(true|false)$/i.test(c))) && !q.choices.some((c) => FIXED_ORDER.test(c));
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const TONE_COLOR = { bad: 'var(--red)', warn: 'var(--orange)', info: 'var(--cyan)', good: 'var(--green)' } as const;
 
@@ -55,7 +53,7 @@ function Evaluate({ g, chapter, questions, onExit, openCalc }: { g: Game; chapte
     if (!nq) return null;
     const q = questions[nq.key];
     const idx = q.choices.map((_, i) => i);
-    return { ...nq, order: canShuffle(q) ? shuffle(idx) : idx };
+    return { ...nq, order: canShuffleChoices(q) ? shuffle(idx) : idx };
   }, [skills, difficultyOf, questions]);
   const [cur, setCur] = useState(() => pickNext(st));
   const [sel, setSel] = useState<number | null>(null);

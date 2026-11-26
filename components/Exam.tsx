@@ -4,14 +4,11 @@
 import { BookOpen, Calculator, ChevronDown, ChevronLeft, ChevronRight, Clock, Flag, RotateCcw, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { shuffle, useChapterQuestions, useCourse, type Chapter, type Question } from '@/lib/course';
+import { canShuffleChoices } from '@/lib/choices';
 import { completeDay, type Game } from '@/lib/store';
 import { Bar, Btn, Modal, QText } from './ui';
 
 const LETTERS = 'ABCDEFGHIJ'.split('');
-/** Choices that refer to other choices by letter, or True/False, keep their order (same rule as lessons). */
-const FIXED_ORDER = /(statements?\s+[a-e]|[a-e]\s+and\s+[a-e]|all of the|none of the|above|both\s+[a-e])/i;
-const canShuffle = (q: Question) =>
-  q.shuffle !== false && !(q.choices.length === 2 && q.choices.every((c) => /^(true|false)$/i.test(c))) && !q.choices.some((c) => FIXED_ORDER.test(c));
 
 type Item = { key: string; group: string; order: number[] };
 
@@ -26,7 +23,7 @@ function drawPaper(chapter: Chapter, questions: Record<string, Question>): Item[
     return picks.map((key) => {
       const q = questions[key];
       const idx = q.choices.map((_, i) => i);
-      return { key, group: g.label, order: canShuffle(q) ? shuffle(idx) : idx };
+      return { key, group: g.label, order: canShuffleChoices(q) ? shuffle(idx) : idx };
     });
   });
 }
