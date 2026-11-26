@@ -4,7 +4,7 @@
 import { BookOpen, Calculator, ChevronDown, RotateCcw, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { shuffle, useChapterQuestions, useCourse, type Chapter, type Question } from '@/lib/course';
-import { MASTERED, emptyMastery, level, nextQuestion, overallMastery, recordAnswer, skillMastery, topicMix, type MasteryState, type Skill } from '@/lib/mastery';
+import { MASTERED, emptyMastery, level, nextQuestion, overallMastery, recordAnswer, resetMastery, skillMastery, topicMix, topicSignals, type MasteryState, type Skill } from '@/lib/mastery';
 import { completeDay, type Game } from '@/lib/store';
 import { Bar, Btn, Modal, QText } from './ui';
 
@@ -43,19 +43,12 @@ export default function EvaluateLoader(props: { g: Game; chapter: Chapter; onExi
   );
 }
 
-function load(key: string): MasteryState {
-  try {
-    const raw = JSON.parse(localStorage.getItem(key) ?? 'null');
-    if (raw && raw.v === 1 && raw.skills && raw.qs) return raw as MasteryState;
-  } catch { /* noop */ }
-  return emptyMastery();
-}
-
 function Evaluate({ g, chapter, questions, onExit, openCalc }: { g: Game; chapter: Chapter; questions: Record<string, Question>; onExit: () => void; openCalc?: () => void }) {
   const course = useCourse();
-  const storeKey = `quest-mastery-${chapter.id}`;
   const skills = useMemo(() => evaluateSkills(chapter).map((s) => ({ ...s, keys: s.keys.filter((k) => questions[k]) })).filter((s) => s.keys.length), [chapter, questions]);
-  const [st, setSt] = useState<MasteryState>(() => load(storeKey));
+  // progress lives in the account (GameState.mastery), so it follows you to every signed-in device
+  const st: MasteryState = g.state.mastery[chapter.id] ?? emptyMastery();
+  const setSt = useCallback((m: MasteryState) => g.update((s) => ({ ...s, mastery: { ...s.mastery, [chapter.id]: m } })), [g, chapter.id]);
   const difficultyOf = useCallback((k: string) => questions[k]?.difficulty ?? 'medium', [questions]);
   const pickNext = useCallback((s: MasteryState) => {
     const nq = nextQuestion(skills, s, difficultyOf);
@@ -72,8 +65,6 @@ function Evaluate({ g, chapter, questions, onExit, openCalc }: { g: Game; chapte
   const [askReset, setAskReset] = useState(false);
   const acted = useRef('');
 
-  useEffect(() => { try { localStorage.setItem(storeKey, JSON.stringify(st)); } catch { /* noop */ } }, [st, storeKey]);
-
   const overall = overallMastery(skills, st);
   const mix = topicMix(skills, st);
   const q = cur ? questions[cur.key] : null;
@@ -86,17 +77,17 @@ function Evaluate({ g, chapter, questions, onExit, openCalc }: { g: Game; chapte
     const next = recordAnswer(st, cur.skill.id, cur.key, q.difficulty, ok);
     const after = skillMastery(next.skills[cur.skill.id]);
     setDelta({ skill: after - before, overall: overallMastery(skills, next) - overall, mastered: before < MASTERED && after >= MASTERED });
-    setSt(next);
     setStatus(ok ? 'correct' : 'wrong');
     const xp = ok ? course.diff(q.difficulty).xp : 0;
     g.update((s) => completeDay({
       ...s,
+      mastery: { ...s.mastery, [chapter.id]: next },
       xp: s.xp + xp,
       todayXp: s.todayXp + xp,
       missed: ok ? s.missed.filter((k) => k !== cur.key) : s.missed.includes(cur.key) ? s.missed : [...s.missed, cur.key],
       stats: { ...s.stats, correct: s.stats.correct + (ok ? 1 : 0), answered: s.stats.answered + 1 },
     }));
-  }, [cur, q, sel, status, st, skills, overall, course, g]);
+  }, [cur, q, sel, status, st, skills, overall, course, g, chapter.id]);
 
   const next = useCallback(() => {
     if (status === 'idle' || acted.current === `n${st.answered}`) return;
@@ -110,7 +101,7 @@ function Evaluate({ g, chapter, questions, onExit, openCalc }: { g: Game; chapte
   }, [status, st, pickNext]);
 
   const reset = () => {
-    const fresh = emptyMastery();
+    const fresh = resetMastery();
     setSt(fresh);
     setCur(pickNext(fresh));
     setSel(null); setStatus('idle'); setDelta(null); setShowSol(false); setAskReset(false);
@@ -188,10 +179,12 @@ function Evaluate({ g, chapter, questions, onExit, openCalc }: { g: Game; chapte
               const m = skillMastery(st.skills[s.id]);
               const lv = level(m);
               const ss = st.skills[s.id];
+              const due = topicSignals(s, st).due;
               return (
                 <li key={s.id} className={`eval-skill ${s.id === cur.skill.id ? 'cur' : ''}`}>
                   <div className="eval-skill-row">
                     <span className="eval-skill-name">{s.label}</span>
+                    {due && <span className="eval-lv due" title="You haven’t practised this for a while: it will come up more until you review it">Review due</span>}
                     <span className={`eval-lv ${lv.tone}`}>{lv.label}</span>
                     <b>{pct(m)}</b>
                   </div>
@@ -212,7 +205,8 @@ function Evaluate({ g, chapter, questions, onExit, openCalc }: { g: Game; chapte
               {skills.map((s, i) => <span key={s.id}><i style={{ background: `var(--mix-${i % 6})` }} />{s.label} {pct(mix[s.id] ?? 0)}</span>)}
             </div>
           </div>
-          <p className="eval-note">Weak topics come up more often, at a level just above yours. A topic counts as mastered at {pct(MASTERED)}: the chance you&apos;d get a hard question on it right.</p>
+          <p className="eval-note">Weak topics and topics you&apos;re starting to forget come up more often, at a level just above yours; mastered ones still come back now and then for review. A topic counts as mastered at {pct(MASTERED)}: the chance you&apos;d get a hard question on it right.</p>
+          <p className="eval-saved">Saved to your account: pick up where you left off on any device.</p>
           <button className="link-btn eval-reset" onClick={() => setAskReset(true)}><RotateCcw size={14} /> Reset mastery</button>
         </aside>
       </div>

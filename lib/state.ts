@@ -13,6 +13,8 @@
 //   * A device with no base (first run after this update, or old saves) joins its copy with the server's
 //     using `merge`, which keeps the best of both (union of lessons and badges, highest counters).
 
+import { cleanMasteryMap, mergeMastery, sameMastery, type MasteryState } from './mastery.ts';
+
 export type LessonProgress = { done: boolean; stars: number; bestAcc: number; plays: number };
 export type Settings = { sound: boolean };
 export type GameState = {
@@ -28,6 +30,7 @@ export type GameState = {
   stats: { correct: number; answered: number; bestCombo: number; perfect: number; matchBest: number | null };
   achievements: string[];
   settings: Settings;
+  mastery: Record<string, MasteryState>; // Evaluate progress per chapter (lib/mastery.ts)
 };
 
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -45,6 +48,7 @@ export const initialState = (): GameState => ({
   stats: { correct: 0, answered: 0, bestCombo: 0, perfect: 0, matchBest: null },
   achievements: [],
   settings: { sound: true },
+  mastery: {},
 });
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -92,6 +96,7 @@ export function hydrate(v: unknown): GameState {
     },
     achievements: strs(v.achievements, 500),
     settings: { sound: typeof set.sound === 'boolean' ? set.sound : base.settings.sound },
+    mastery: cleanMasteryMap(v.mastery),
   };
 }
 
@@ -129,6 +134,7 @@ export type Delta = {
   streak?: { streak: number; lastDay: string | null };
   dailyGoal?: number;
   settings?: Settings;
+  mastery?: Record<string, MasteryState>; // chapters whose Evaluate progress changed (merged topic by topic)
   reset?: GameState; // "Reset progress" in settings: replace everything with this
 };
 
@@ -158,6 +164,9 @@ export function diff(base: GameState, cur: GameState): Delta {
   if (cur.streak !== base.streak || cur.lastDay !== base.lastDay) d.streak = { streak: cur.streak, lastDay: cur.lastDay };
   if (cur.dailyGoal !== base.dailyGoal) d.dailyGoal = cur.dailyGoal;
   if (cur.settings.sound !== base.settings.sound) d.settings = { ...cur.settings };
+  const ms: Record<string, MasteryState> = {};
+  for (const [ch, m] of Object.entries(cur.mastery)) if (!sameMastery(base.mastery[ch], m)) ms[ch] = m;
+  if (Object.keys(ms).length) d.mastery = ms;
   return d;
 }
 
@@ -192,6 +201,10 @@ export function apply(s: GameState, d: Delta): GameState {
   }
   if (d.dailyGoal !== undefined) out.dailyGoal = d.dailyGoal;
   if (d.settings) out.settings = { ...d.settings };
+  if (d.mastery) {
+    out.mastery = { ...s.mastery };
+    for (const [ch, m] of Object.entries(d.mastery)) { const mm = mergeMastery(s.mastery[ch], m); if (mm) out.mastery[ch] = mm; }
+  }
   return out;
 }
 
@@ -202,6 +215,8 @@ export function merge(a: GameState, b: GameState): GameState {
   const dc = dayCmp(a.today, b.today);
   const sc = dayCmp(a.lastDay, b.lastDay);
   const mb = [a.stats.matchBest, b.stats.matchBest].filter((x): x is number => x !== null);
+  const mastery: Record<string, MasteryState> = { ...a.mastery };
+  for (const [ch, m] of Object.entries(b.mastery)) { const mm = mergeMastery(mastery[ch], m); if (mm) mastery[ch] = mm; }
   return {
     xp: Math.max(a.xp, b.xp),
     gems: Math.max(a.gems, b.gems),
@@ -221,6 +236,7 @@ export function merge(a: GameState, b: GameState): GameState {
     },
     achievements: [...new Set([...a.achievements, ...b.achievements])],
     settings: { ...b.settings },
+    mastery,
   };
 }
 
@@ -245,5 +261,6 @@ export function cleanDelta(v: unknown, maxXp: number): Delta | null {
   if (isObj(v.streak)) d.streak = { streak: int(v.streak.streak, 0, 10000) ?? 0, lastDay: day(v.streak.lastDay) };
   const goal = int(v.dailyGoal, 1, 10000); if (goal !== undefined) d.dailyGoal = goal;
   if (isObj(v.settings) && typeof v.settings.sound === 'boolean') d.settings = { sound: v.settings.sound };
+  if (isObj(v.mastery)) { const ms = cleanMasteryMap(v.mastery); if (Object.keys(ms).length) d.mastery = ms; }
   return d;
 }

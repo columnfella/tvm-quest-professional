@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { learnLessons } from '@/lessons';
 import type { LearnLesson } from '@/lib/learn';
 import { CourseProvider, shuffle, useChapterQuestions, useCourseIndex, type Course, type Lesson as L } from '@/lib/course';
+import { cleanMastery, mergeMastery, type MasteryState } from '@/lib/mastery';
 import { useGame } from '@/lib/store';
 import ChapterView from './Chapter';
 import EvaluateLoader from './Evaluate';
@@ -94,6 +95,28 @@ export default function Game({ course: raw }: { course: Course }) {
   }, [notice, ackNotice, mustRename]);
   useEffect(() => { if (mustRename && !notice) setPanel((p) => p ?? 'rename'); }, [mustRename, notice]);
   useEffect(() => { if (!g.profile) setScreen({ v: 'home' }); }, [g.profile]);
+  // Evaluate progress used to be kept only in this browser ("quest-mastery-<chapter>"). Move it into the signed-in
+  // account once, merged topic by topic with what the account already has, so it syncs to every device.
+  const { ready, profile, update } = g;
+  useEffect(() => {
+    if (!ready || !profile) return;
+    const found: [string, MasteryState][] = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith('quest-mastery-')) continue;
+        const m = cleanMastery(JSON.parse(localStorage.getItem(k) || 'null'));
+        if (m && m.answered > 0) found.push([k.slice('quest-mastery-'.length), m]);
+      }
+    } catch { /* storage unavailable: nothing to move */ }
+    if (!found.length) return;
+    update((s) => {
+      const mastery = { ...s.mastery };
+      for (const [ch, m] of found) { const mm = mergeMastery(mastery[ch], m); if (mm) mastery[ch] = mm; }
+      return { ...s, mastery };
+    });
+    try { for (const [ch] of found) localStorage.removeItem(`quest-mastery-${ch}`); } catch { /* noop */ }
+  }, [ready, profile, update]);
 
   // the calculator belongs to the screen it was opened on: leaving that screen (quitting or finishing a
   // lesson, going home…) closes it. Its numbers are kept for next time.
