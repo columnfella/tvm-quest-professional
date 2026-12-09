@@ -830,3 +830,62 @@ b, strong { font-weight: 600; }
 .eval-lv.due { color: light-dark(#b45309, #fbbf24); background: var(--warn-soft); }
 .eval-saved { font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .eval-saved::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); flex: none; }
+
+/* ---------- notebook (components/Notes.tsx) ---------- */
+.np-back { position: fixed; inset: 0; z-index: 60; background: rgba(5, 7, 10, 0.55); display: flex; justify-content: flex-end; }
+.np-drawer { width: min(560px, 100%); height: 100%; display: flex; flex-direction: column; background: var(--card); color: var(--ink); border-left: 1px solid var(--line); box-shadow: -20px 0 50px rgba(0, 0, 0, 0.35); }
+.np-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.np-head > b { font-size: 17px; }
+.np-actions { display: flex; align-items: center; gap: 4px; }
+.np-actions .link-btn { font-size: 13px; padding: 6px 8px; gap: 4px; }
+.np-msg { margin: 8px 14px 0; padding: 8px 10px; border-radius: 8px; background: var(--card-2); font-size: 13px; }
+.np-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; -webkit-overflow-scrolling: touch; }
+.np-crumb { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+.np-crumb .icon-btn { width: 32px; height: 32px; }
+.np-new { min-height: 42px; }
+.np-list, .np-folders { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.np-list button, .np-folders button { width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); color: var(--ink); padding: 10px 12px; cursor: pointer; }
+.np-list button { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+.np-list b { font-size: 14px; }
+.np-list span { grid-column: 1; font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.np-list small { grid-row: 1; grid-column: 2; font-size: 11.5px; color: var(--muted); }
+.np-folders button { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.np-folders button span { flex: 1; }
+.np-folders small { font-size: 12px; color: var(--muted); }
+.np-all { align-self: flex-start; font-size: 13px; }
+.np-editor { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.np-editor-top { display: flex; align-items: center; gap: 8px; }
+.np-editor-top .icon-btn { width: 36px; height: 36px; flex: none; }
+.np-title { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card-2); color: var(--ink); padding: 8px 10px; font: 600 15px inherit; font-family: inherit; }
+.np-mode { align-self: flex-start; }
+.np-mode button { min-height: 34px; padding: 6px 14px; font-size: 13px; }
+.np-text { flex: 1; min-height: 50vh; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); color: var(--ink); padding: 12px; font: 400 15px/1.6 inherit; font-family: inherit; }
+.np-text:focus, .np-title:focus { outline: 2px solid var(--cyan, var(--accent)); outline-offset: 1px; }
+.np-saved { margin: 0; }
+.np-pad { display: flex; flex-direction: column; gap: 8px; }
+.np-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); position: sticky; top: -14px; z-index: 1; }
+.np-tools button { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ink); cursor: pointer; }
+.np-tools button.on { border-color: var(--line); background: var(--card); box-shadow: inset 0 -2px 0 var(--green, var(--accent)); }
+.np-tools button:disabled { opacity: 0.4; cursor: default; }
+.np-ink::after { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--ink); border: 1px solid var(--line); }
+.np-size i { display: block; border-radius: 50%; background: currentColor; }
+.np-sep { width: 1px; height: 22px; background: var(--line); margin: 0 2px; }
+.np-paper { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; color: var(--ink);
+  background: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--line) 70%, transparent) 31px 32px), var(--card-2); }
+.np-paper canvas { display: block; touch-action: none; cursor: crosshair; }
+.np-paper.pen-mode canvas { touch-action: pan-y; }
+.np-pad-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.np-pad-foot .link-btn { font-size: 13px; gap: 4px; }
+@media (max-width: 600px) {
+  .np-drawer { width: 100%; border-left: 0; }
+  .np-actions .link-btn { padding: 6px 4px; }
+}
+/* lesson 1 of Ch. 8: "does it count?" cards */
+.sort-cards { display: flex; flex-direction: column; gap: 8px; }
+.sort-card { border: 1px solid var(--line); border-radius: 10px; background: var(--card-2); padding: 10px 12px; }
+.sort-card summary { cursor: pointer; font-weight: 600; list-style: none; }
+.sort-card summary::-webkit-details-marker { display: none; }
+.sort-card summary::after { content: '  Tap to check'; font-weight: 400; font-size: 12px; color: var(--muted); }
+.sort-card[open] summary::after { content: ''; }
+.sort-card p { margin: 6px 0 0; font-size: 14px; }
+.good-text { color: var(--green-ink, var(--good)); }

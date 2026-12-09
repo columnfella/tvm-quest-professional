@@ -1,5 +1,5 @@
 'use client';
-import { Activity, ArrowLeft, BookOpen, Check, ChevronRight, ClipboardList, Clock, GraduationCap, Lightbulb, ListChecks, Shuffle, Undo2 } from 'lucide-react';
+import { Activity, ArrowLeft, NotebookPen, BookOpen, Check, ChevronRight, ClipboardList, Clock, GraduationCap, Lightbulb, ListChecks, Shuffle, Undo2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { loadChapter, useCourse, type Chapter, type Lesson, type QuizAction } from '@/lib/course';
 import type { LearnLesson } from '@/lib/learn';
@@ -7,6 +7,7 @@ import type { Game } from '@/lib/store';
 import { learnLessons } from '@/lessons';
 import { chapterProgress } from './Home';
 import { ConceptBoard } from './ConceptMap';
+import Notebook from './Notes';
 import { QuizChecklist, QuizCoverage } from './QuizPrep';
 import { Bar, Btn, Modal, Rich, RichText, SheetLines } from './ui';
 
@@ -132,6 +133,7 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
   const [part, setPart] = useState(parts[0]?.id ?? '');
   const [sheet, setSheet] = useState(false);
   const [concepts, setConcepts] = useState(false);
+  const [notes, setNotes] = useState(false);
   const [cover, setCover] = useState(false);
   const [plan, setPlan] = useState(false);
   /** A quiz-checklist step's button: open its lesson, practice set, sheet or exam. */
@@ -185,6 +187,7 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
           {chapter.concepts.length > 0 && (
             <Btn variant="secondary" onClick={() => setConcepts(true)}><Lightbulb size={16} /> Key concepts</Btn>
           )}
+          <Btn variant="secondary" onClick={() => setNotes(true)}><NotebookPen size={16} /> Notes</Btn>
         </div>
       </section>
 
@@ -247,6 +250,7 @@ export default function ChapterView({ g, chapter, onBack, onPlay, onQuick, onLea
 
       <CheatSheet chapter={chapter} open={sheet} onClose={() => setSheet(false)} />
       <KeyConcepts chapter={chapter} open={concepts} onClose={() => setConcepts(false)} />
+      <Notebook open={notes} onClose={() => setNotes(false)} chapterId={chapter.id} chapterTitle={chapter.title} />
       <QuizCoverage chapter={chapter} open={cover} onClose={() => setCover(false)} onChecklist={() => setPlan(true)} />
       <QuizChecklist chapter={chapter} g={g} open={plan} onClose={() => setPlan(false)} onAction={act} />
     </main>

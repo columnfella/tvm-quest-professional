@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:math": "node --no-warnings scripts/check-mastery.ts && node --no-warnings scripts/check-stock-math.ts && node --no-warnings scripts/check-calc.ts && node --no-warnings scripts/check-sync.ts && node --no-warnings scripts/check-ba2.ts && node --no-warnings scripts/check-tex.ts && node --no-warnings scripts/fixed-order.ts",
+    "test:math": "node --no-warnings scripts/check-mastery.ts && node --no-warnings scripts/check-stock-math.ts && node --no-warnings scripts/check-capbud-math.ts && node --no-warnings scripts/check-calc.ts && node --no-warnings scripts/check-sync.ts && node --no-warnings scripts/check-ba2.ts && node --no-warnings scripts/check-tex.ts && node --no-warnings scripts/fixed-order.ts",
     "content:fixed-order": "node --no-warnings scripts/fixed-order.ts --write"
   },
   "dependencies": {

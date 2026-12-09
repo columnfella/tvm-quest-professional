@@ -2,13 +2,14 @@
 // The reusable Interactive Lesson Template: Concept → Explore → Formula (+ optional derivation) → Practice → Complete.
 // It owns navigation, progress and the completion screen; the lesson file supplies every bit of content.
 import { AnimatePresence, m } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Calculator, Check, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Calculator, NotebookPen, Check, RotateCcw, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Chapter } from '@/lib/course';
 import type { LearnLesson, LessonContent } from '@/lib/learn';
 import { recordLesson, type Game } from '@/lib/store';
 import { chapterProgress } from '../Home';
 import { Bar, Btn, Spinner } from '../ui';
+import Notebook from '../Notes';
 import Assessment, { type CheckResult } from './Assessment';
 import { Expand } from './kit';
 
@@ -49,6 +50,7 @@ export default function LearnScreen(props: { g: Game; chapter: Chapter; lesson: 
 export function LessonShell({ g, chapter, lesson, lessons, content, onExit, onOpen, openCalc }: {
   g: Game; chapter: Chapter; lesson: LearnLesson; lessons: LearnLesson[]; content: LessonContent; onExit: () => void; onOpen: (l: LearnLesson) => void; openCalc?: () => void;
 }) {
+  const [notesOpen, setNotesOpen] = useState(false);
   const stages: StageId[] = ['intro', 'explore', 'formula', ...(content.checks.length ? (['practice'] as const) : []), 'done'];
   const [at, setAt] = useState(0);
   const [reached, setReached] = useState(0);
@@ -143,6 +145,10 @@ export function LessonShell({ g, chapter, lesson, lessons, content, onExit, onOp
           <div className="learn-foot-in">
             <Btn variant="ghost" onClick={() => (at === 0 ? onExit() : goTo(at - 1))}><ArrowLeft size={18} /> {at === 0 ? 'Chapter' : 'Back'}</Btn>
             {stage === 'practice' && !allSolved && <span className="foot-note">{solved}/{content.checks.length} solved</span>}
+            <Btn variant="secondary" className="foot-calc" onClick={() => setNotesOpen(true)} title="Your notes for this lesson (saved on this device)" aria-label="Notes">
+              <NotebookPen size={18} /> <span>Notes</span>
+            </Btn>
+            <Notebook open={notesOpen} onClose={() => setNotesOpen(false)} folder={`${chapter.id}/${lesson.slug}`} folderLabel={`${chapter.title} › ${lesson.title}`} />
             {openCalc && (
               <Btn variant="secondary" className="foot-calc" onClick={openCalc} title="Basic and financial calculator" aria-label="Calculator">
                 <Calculator size={18} /> <span>Calculator</span>

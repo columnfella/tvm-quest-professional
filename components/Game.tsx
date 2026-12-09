@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { learnLessons } from '@/lessons';
 import type { LearnLesson } from '@/lib/learn';
 import { CourseProvider, shuffle, useChapterQuestions, useCourseIndex, type Course, type Lesson as L } from '@/lib/course';
-import { cleanMastery, mergeMastery, type MasteryState } from '@/lib/mastery';
+import { cleanMastery, cleanMasteryMap, mergeMastery, sameMastery, type MasteryState } from '@/lib/mastery';
 import { useGame } from '@/lib/store';
 import ChapterView from './Chapter';
 import EvaluateLoader from './Evaluate';
@@ -117,6 +117,33 @@ export default function Game({ course: raw }: { course: Course }) {
     });
     try { for (const [ch] of found) localStorage.removeItem(`quest-mastery-${ch}`); } catch { /* noop */ }
   }, [ready, profile, update]);
+
+  // Keep a copy of Evaluate mastery on this device (per username), so a weekly season reset, which empties the
+  // account, doesn't erase it: after a reset, the copy is merged back into the new week's account.
+  const keepKey = profile ? `quest-keep-mastery:${profile.name.toLowerCase()}` : null;
+  const restored = useRef('');
+  useEffect(() => {
+    if (!ready || !keepKey || restored.current === keepKey) return;
+    restored.current = keepKey;
+    let kept: Record<string, MasteryState> = {};
+    try { kept = cleanMasteryMap(JSON.parse(localStorage.getItem(keepKey) || 'null')); } catch { /* nothing kept */ }
+    if (!Object.keys(kept).length) return;
+    update((s) => {
+      let changed = false;
+      const mastery = { ...s.mastery };
+      for (const [ch, m] of Object.entries(kept)) {
+        const mm = mergeMastery(mastery[ch], m);
+        if (mm && !sameMastery(mm, mastery[ch])) { mastery[ch] = mm; changed = true; }
+      }
+      return changed ? { ...s, mastery } : s;
+    });
+  }, [ready, keepKey, update]);
+  const mastery = g.state.mastery;
+  useEffect(() => {
+    if (!ready || !keepKey || restored.current !== keepKey) return;
+    if (!Object.values(mastery).some((m) => m.answered > 0 || m.epoch > 0)) return;
+    try { localStorage.setItem(keepKey, JSON.stringify(mastery)); } catch { /* storage full or blocked */ }
+  }, [ready, keepKey, mastery]);
 
   // the calculator belongs to the screen it was opened on: leaving that screen (quitting or finishing a
   // lesson, going home…) closes it. Its numbers are kept for next time.
