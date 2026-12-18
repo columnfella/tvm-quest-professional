@@ -324,7 +324,7 @@ function readCourse(): FullCourse {
           if (k) keys.add(k); else issues.push(`${where} exam group #${gi + 1}: unknown question id ${JSON.stringify(x)}`);
         }
         const count = Math.min(Math.floor(num(rg.count, 1)), keys.size);
-        return count ? [{ label: str(rg.label, `Group ${gi + 1}`), count, keys: [...keys] }] : [];
+        return count ? [{ label: str(rg.label, `Group ${gi + 1}`), count, weight: num(rg.weight, count), priority: num(rg.priority, 1), keys: [...keys] }] : [];
       });
       if (groups.length) exam = { title: str(rawExam.title, 'Exam mode'), blurb: str(rawExam.blurb), minutes: num(rawExam.minutes, 0), groups };
       else issues.push(`${where}: "exam" has no usable groups, skipped`);

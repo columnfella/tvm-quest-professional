@@ -34,7 +34,7 @@ export type MasteryState = {
   recent: string[]; // last question keys, newest first
   recentSkills: string[]; // last topic ids, newest first
 };
-export type Skill = { id: string; label: string; weight: number; keys: string[] };
+export type Skill = { id: string; label: string; weight: number; keys: string[]; priority?: number };
 
 export const MASTERED = 0.85;
 const DAY = 86_400_000;
@@ -116,7 +116,7 @@ export function topicMix(skills: Skill[], st: MasteryState, now = Date.now()): R
   const raw = live.map((s) => {
     if (warm.length) return warm.includes(s) ? 1 : 0;
     const { mastery, recall: r, rd } = topicSignals(s, st, now);
-    const importance = 0.55 + 0.45 * (s.weight / maxW);
+    const importance = (0.55 + 0.45 * (s.weight / maxW)) * (s.priority ?? 1); // priority: optional boost per topic
     const need = -Math.log(clamp(mastery, 0.03, 0.97)) + 1.2 * (1 - r) + 0.5 * rd;
     const damp = 0.6 ** lastThree.filter((id) => id === s.id).length;
     const mastered = mastery >= MASTERED;

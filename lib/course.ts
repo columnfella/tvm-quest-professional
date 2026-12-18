@@ -15,7 +15,7 @@ export type Diagram =
   | { kind: 'equation'; title: string; note: string; parts: DiagramNode[]; ops: string[] };
 export type Concept = { title: string; intro: string; points: string[]; diagrams: Diagram[] }; // key-concepts review cards
 /** Exam mode: `count` random questions from each group (by question key), shown in group order. minutes 0 = untimed. */
-export type Exam = { title: string; blurb: string; minutes: number; groups: { label: string; count: number; keys: string[] }[] };
+export type Exam = { title: string; blurb: string; minutes: number; groups: { label: string; count: number; weight: number; priority: number; keys: string[] }[] }; // weight: share of the Evaluate score (default = count); priority: how often Evaluate picks it (default 1)
 /** Quiz guide: coverage, homework map and a review checklist. Strings may use **bold** and \( TeX \). */
 export type QuizAction = { kind: 'learn' | 'section' | 'exam' | 'review' | 'sheet' | 'concepts'; target: string };
 export type QuizStep = { id: string; title: string; detail: string; action: QuizAction | null };

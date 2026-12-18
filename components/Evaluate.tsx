@@ -15,7 +15,7 @@ const TONE_COLOR = { bad: 'var(--red)', warn: 'var(--orange)', info: 'var(--cyan
 
 /** The topics Evaluate balances: the chapter's exam blueprint when it has one, otherwise its question sections. */
 export function evaluateSkills(chapter: Chapter): Skill[] {
-  if (chapter.exam) return chapter.exam.groups.map((g) => ({ id: g.label, label: g.label, weight: g.count, keys: g.keys }));
+  if (chapter.exam) return chapter.exam.groups.map((g) => ({ id: g.label, label: g.label, weight: g.weight, priority: g.priority, keys: g.keys }));
   return chapter.sections
     .filter((s) => s.lessons.some((l) => l.kind === 'quiz'))
     .map((s) => { const keys = s.lessons.flatMap((l) => l.questionKeys); return { id: s.id, label: s.name, weight: keys.length, keys }; });
