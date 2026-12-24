@@ -92,3 +92,7 @@ Mistakes in the files are skipped and listed in **Settings → content warnings*
 - UI icons: [Lucide](https://lucide.dev) (ISC).
 - The chapter icon files kept in `public/assets/` (not shown in this edition) are from [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (MIT).
 - Fonts: Inter and JetBrains Mono (Google Fonts, OFL).
+
+## License
+
+Copyright © 2026 Saadeddine El Hajjaji. **All rights reserved.** You can read the code here, but using, copying, changing or selling it needs my written permission. See [LICENSE](LICENSE). Third-party parts keep their own licenses.
