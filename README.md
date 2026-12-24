@@ -1,7 +1,11 @@
 # Finance Practice — Professional Edition
 
+> **About this repository:** this is my own project. I built it on my personal GitHub account and migrated it here, to my professional account, with its full commit history (original dates and messages). — Saadeddine El Hajjaji
+>
+> **Course content is left out on purpose:** the question banks, lessons and exam material belong to the course, so they were removed from every commit. The commits, their messages and dates are unchanged. What you see here is the software: engine, UI, API, tooling and tests. It needs your own content files to run (format: [content/README.md](content/README.md)).
+
 A clean, distraction-free study app for any multiple-choice course. This is the **professional version** of
-[TVM Quest](https://github.com/sadox9/tvm-quest): the same course content, lessons and calculator, without the
+[TVM Quest](https://github.com/columnfella/tvm-quest): the same course content, lessons and calculator, without the
 game mechanics or playful styling.
 
 It ships with FIN 3301 (Ch. 1, 2, 5, 6, 7): 464 questions, including the full Black Book banks for Ch. 5 (TVM) and
